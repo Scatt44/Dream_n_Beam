@@ -1,156 +1,173 @@
-// BUILD CRUISER – detalus stilizuotas žygeivis V2
-// Suderinamas su esama main.js animacija: ch, lL, lR, aL, aR.
+// BUILD CRUISER – veikėjas V4
+// Parašyta pagal tikrą Scatt44/build_cruiser projekto API:
+// T=THREE, sc=Scene, M(color), box(w,h,d,color,x,y,z).
+// Išsaugomi globalūs vardai ch, lL, lR, aL, aR, kuriuos naudoja main.js.
+
 const ch = new T.Group();
+ch.name = "player_character";
 ch.position.set(0, 0, 2);
 sc.add(ch);
 
-const mat = (c, rough=0.88) => new T.MeshStandardMaterial({
-  color:c, roughness:rough, metalness:0
-});
-const mats = {
-  shirt:mat(0xe8e9e4), shirtShade:mat(0xcbd4d7), plaidBlue:mat(0x52799a),
-  plaidDark:mat(0x405d78), plaidLight:mat(0xaebdc5),
-  jeans:mat(0x294c72), jeansHi:mat(0x456b91), seam:mat(0x9b805b),
-  boots:mat(0x171a1d), bootHi:mat(0x292e32), sole:mat(0x0b0d0f),
-  skin:mat(0xc9916e), skinLight:mat(0xe0ad88),
-  hair:mat(0x30251f),
-  cap:mat(0x292e34), capHi:mat(0x414951),
-  metal:mat(0xaaa99f), eye:mat(0xf4eee2), iris:mat(0x49382d)
-};
+const skinMat = M(0xd6a27e);
+const skinLightMat = M(0xe5b48f);
+const shirtMat = M(0xecece7);
+const shirtBlue = M(0x4d7191);
+const shirtLight = M(0xb8c9d4);
+const jeansMat = M(0x31577d);
+const jeansLight = M(0x52799b);
+const bootMat = M(0x171b20);
+const bootEdge = M(0x343b42);
+const capMat = M(0x242a31);
+const capLight = M(0x424b54);
+const hairMat = M(0x342a24);
+const metalMat = M(0x9da5aa);
+const eyeWhite = M(0xf5f0e7);
+const eyeIris = M(0x4b392d);
 
-function partBox(parent, name, w,h,d, material, x,y,z, bevel=0) {
-  const geo = new T.BoxGeometry(w,h,d);
-  const mesh = new T.Mesh(geo, material);
-  mesh.name = name;
-  mesh.position.set(x,y,z);
+function addBox(parent, w, h, d, material, x, y, z, name) {
+  const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), material);
+  mesh.name = name || "character_part";
+  mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
 }
-function partSphere(parent,name,rx,ry,rz,material,x,y,z,seg=12) {
-  const mesh = new T.Mesh(new T.SphereGeometry(1,seg,Math.max(8,Math.floor(seg*.7))),material);
-  mesh.name=name; mesh.scale.set(rx,ry,rz); mesh.position.set(x,y,z);
-  mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+function addSphere(parent, rx, ry, rz, material, x, y, z, name, seg=14) {
+  const mesh = new T.Mesh(new T.SphereGeometry(1, seg, Math.max(8, seg-4)), material);
+  mesh.name = name || "character_detail";
+  mesh.scale.set(rx, ry, rz);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
 }
-function partCylinder(parent,name,rt,rb,h,material,x,y,z,seg=10) {
-  const mesh=new T.Mesh(new T.CylinderGeometry(rt,rb,h,seg),material);
-  mesh.name=name; mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true;
-  parent.add(mesh); return mesh;
-}
-function line(parent,name,a,b,r,material,seg=8) {
-  const A=new T.Vector3(...a), B=new T.Vector3(...b), v=B.clone().sub(A);
-  const mesh=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),seg),material);
-  mesh.name=name; mesh.position.copy(A.add(B).multiplyScalar(.5));
-  mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());
-  mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+function addCylinder(parent, rTop, rBottom, height, material, x, y, z, name) {
+  const mesh = new T.Mesh(new T.CylinderGeometry(rTop, rBottom, height, 12), material);
+  mesh.name = name || "character_cylinder";
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
 }
 
-// Liemuo ir marškinių liemuo. Personažas žiūri į +Z.
-partBox(ch,"shirt_torso",.57,.57,.31,mats.shirt,0,1.23,0);
-partBox(ch,"shirt_lower_hem",.585,.055,.32,mats.shirtShade,0,.955,0);
-partBox(ch,"shirt_collar",.22,.10,.12,mats.shirtShade,0,1.535,.04);
-partBox(ch,"shirt_placket",.035,.43,.012,mats.shirtShade,0,1.25,.163);
+// Liemuo ir kaklas.
+addBox(ch, .55, .58, .31, shirtMat, 0, 1.05, 0, "shirt_torso");
+addBox(ch, .56, .045, .32, shirtBlue, 0, .765, 0, "shirt_hem");
+addBox(ch, .20, .10, .14, shirtMat, 0, 1.34, .015, "shirt_collar");
+addBox(ch, .035, .43, .012, shirtBlue, 0, 1.00, .162, "shirt_placket");
 
-// Languotas raštas priekyje ir nugaroje, plonos juostos virš audinio.
-for (const z of [.163,-.163]) {
-  for (const x of [-.22,-.11,0,.11,.22]) {
-    partBox(ch,`plaid_v_${z}_${x}`,.012,.52,.009,mats.plaidBlue,x,1.24,z);
+// Languotas raštas ant priekinės ir galinės marškinių dalies.
+for (const z of [.161, -.161]) {
+  for (const x of [-.21, -.105, 0, .105, .21]) {
+    addBox(ch, .012, .53, .008, shirtBlue, x, 1.045, z, "plaid_vertical");
   }
-  for (const y of [1.02,1.13,1.24,1.35,1.46]) {
-    partBox(ch,`plaid_h_${z}_${y}`,.55,.012,.009,mats.plaidLight,0,y,z);
+  for (const y of [.82, .925, 1.03, 1.135, 1.24]) {
+    addBox(ch, .535, .012, .009, shirtLight, 0, y, z, "plaid_horizontal");
   }
 }
-// Šoninės languoto audinio juostos.
-for (const x of [-.289,.289]) {
-  for (const y of [1.08,1.28,1.46]) partBox(ch,`plaid_side_${x}_${y}`,.009,.012,.25,mats.plaidBlue,x,y,0);
+// Šoninės langelių juostos.
+for (const x of [-.278, .278]) {
+  for (const y of [.88, 1.08, 1.25]) {
+    addBox(ch, .008, .012, .27, shirtBlue, x, y, 0, "plaid_side");
+  }
 }
 // Kišenės, atvartai ir sagos.
-for (const x of [-.145,.145]) {
-  partBox(ch,`shirt_pocket_${x}`,.12,.13,.018,mats.shirtShade,x,1.35,.174);
-  partBox(ch,`shirt_pocket_flap_${x}`,.125,.035,.021,mats.plaidBlue,x,1.425,.184);
-  partBox(ch,`shirt_pocket_stitch_${x}`,.095,.006,.004,mats.seam,x,1.29,.187);
+for (const x of [-.145, .145]) {
+  addBox(ch, .12, .13, .014, shirtMat, x, 1.17, .174, "shirt_pocket");
+  addBox(ch, .125, .035, .018, shirtBlue, x, 1.245, .182, "shirt_pocket_flap");
 }
-for (const y of [1.08,1.18,1.28,1.38,1.48]) {
-  partSphere(ch,`shirt_button_${y}`,.012,.012,.008,mats.metal,.022,y,.176,8);
-}
-
-// Džinsų klubai, diržas ir sagtis.
-partBox(ch,"jeans_hips",.43,.22,.27,mats.jeans,0,.88,0);
-partBox(ch,"belt",.445,.047,.29,mats.boots,0,.985,0);
-partBox(ch,"belt_buckle",.075,.065,.018,mats.metal,0,.985,.153);
-for (const x of [-.16,.16]) {
-  partBox(ch,`front_pocket_${x}`,.105,.105,.012,mats.jeansHi,x,.87,.143);
-  partBox(ch,`pocket_stitch_${x}`,.112,.008,.008,mats.seam,x,.815,.151);
+for (const y of [.84, .94, 1.04, 1.14, 1.24]) {
+  addSphere(ch, .009, .009, .006, metalMat, .018, y, .174, "shirt_button", 8);
 }
 
-// Kojų grupės su šlaunimis, blauzdomis ir žygio batais.
-// Pivotai išlaiko senos main.js animacijos lL/lR.rotation.x suderinamumą.
-function makeLeg(x, label) {
-  const g=new T.Group(); g.name=label; g.position.set(x,.82,0); ch.add(g);
-  partBox(g,label+"_upper_jeans",.19,.39,.235,mats.jeans,0,-.205,0);
-  partBox(g,label+"_lower_jeans",.18,.38,.22,mats.jeans,0,-.585,-.008);
-  partBox(g,label+"_knee_panel",.175,.018,.238,mats.jeansHi,0,-.39,.004);
-  partBox(g,label+"_hem",.19,.045,.23,mats.jeansHi,0,-.765,0);
-  // Batas: storas padas, aulas, apvali nosis ir raišteliai.
-  partBox(g,label+"_sole",.225,.075,.37,mats.sole,0,-.845,.045);
-  partBox(g,label+"_boot",.205,.19,.32,mats.boots,0,-.735,.045);
-  partSphere(g,label+"_toe",.102,.085,.115,mats.bootHi,0,-.77,.17,10);
-  partBox(g,label+"_tongue",.105,.11,.035,mats.bootHi,0,-.69,.19);
-  for(let i=0;i<4;i++){
-    const yy=-.675-i*.032;
-    partBox(g,label+"_lace_"+i,.115,.012,.012,mats.metal,0,yy,.213);
+// Klubai, diržas ir džinsai.
+addBox(ch, .43, .22, .28, jeansMat, 0, .70, 0, "jeans_hips");
+addBox(ch, .45, .045, .29, bootMat, 0, .82, 0, "belt");
+addBox(ch, .07, .06, .014, metalMat, 0, .82, .15, "belt_buckle");
+
+// Kojos: atskiri pivotai suderinami su lL/lR.rotation.x iš main.js.
+function makeLeg(x, name) {
+  const pivot = new T.Group();
+  pivot.name = name;
+  pivot.position.set(x, .70, 0);
+  ch.add(pivot);
+
+  addBox(pivot, .19, .38, .235, jeansMat, 0, -.19, 0, name+"_thigh");
+  addBox(pivot, .18, .37, .22, jeansMat, 0, -.565, -.005, name+"_shin");
+  addBox(pivot, .185, .018, .238, jeansLight, 0, -.38, .005, name+"_knee_seam");
+  addBox(pivot, .19, .045, .23, jeansLight, 0, -.745, 0, name+"_cuff");
+
+  // Juodas žygio batas su padu, auliuku ir raišteliais.
+  addBox(pivot, .22, .065, .36, bootMat, 0, -.80, .045, name+"_sole");
+  addBox(pivot, .205, .17, .30, bootMat, 0, -.72, .035, name+"_boot");
+  addSphere(pivot, .103, .075, .105, bootEdge, 0, -.765, .155, name+"_toe", 12);
+  addBox(pivot, .10, .10, .025, bootEdge, 0, -.665, .17, name+"_tongue");
+  for (let i=0; i<4; i++) {
+    addBox(pivot, .105, .009, .012, metalMat, 0, -.65-i*.027, .188, name+"_lace");
   }
-  partBox(g,label+"_heel",.19,.10,.085,mats.bootHi,0,-.79,-.105);
-  return g;
+  return pivot;
 }
-const lL=makeLeg(-.145,"left_leg");
-const lR=makeLeg(.145,"right_leg");
+const lL = makeLeg(-.145, "left_leg");
+const lR = makeLeg(.145, "right_leg");
 
-// Rankų pivotai – main.js jas jau judina vaikštant ir statant.
-function makeArm(x,label) {
-  const g=new T.Group(); g.name=label; g.position.set(x,1.46,0); ch.add(g);
-  // Marškinių rankovė iki alkūnės.
-  partCylinder(g,label+"_sleeve",.105,.092,.30,mats.shirt,0,-.15,0,10);
-  partCylinder(g,label+"_rolled_cuff",.096,.096,.055,mats.plaidBlue,0,-.285,0,10);
-  // Atvira dilbio dalis ir plaštaka.
-  partCylinder(g,label+"_forearm",.061,.052,.29,mats.skin,0,-.455,0,10);
-  partSphere(g,label+"_hand",.065,.085,.045,mats.skinLight,0,-.64,.015,10);
-  // Pirštų užuomina – trys nedideli elementai.
-  for(let i=-1;i<=1;i++) partBox(g,label+"_finger_"+i,.022,.065,.028,mats.skinLight,i*.027,-.69,.045);
-  return g;
+// Rankos: pivotai suderinami su esama main.js animacija.
+function makeArm(x, name) {
+  const pivot = new T.Group();
+  pivot.name = name;
+  pivot.position.set(x, 1.30, 0);
+  ch.add(pivot);
+
+  // Viršutinė ranka su trumpa, iki alkūnės atraitota marškinių rankove.
+  addCylinder(pivot, .092, .105, .29, shirtMat, 0, -.145, 0, name+"_sleeve");
+  addCylinder(pivot, .096, .096, .045, shirtBlue, 0, -.285, 0, name+"_rolled_cuff");
+  // Dilbis ir plaštaka.
+  addCylinder(pivot, .052, .062, .29, skinMat, 0, -.455, 0, name+"_forearm");
+  addSphere(pivot, .057, .075, .045, skinLightMat, 0, -.635, .018, name+"_hand", 10);
+  for (let i=-1; i<=1; i++) {
+    addBox(pivot, .018, .055, .022, skinLightMat, i*.024, -.69, .045, name+"_finger");
+  }
+  return pivot;
 }
-const aL=makeArm(-.34,"left_arm");
-const aR=makeArm(.34,"right_arm");
+const aL = makeArm(-.335, "left_arm");
+const aR = makeArm(.335, "right_arm");
 
-// Kaklas, galva, ausys, veidas.
-partCylinder(ch,"neck",.075,.075,.15,mats.skin,0,1.57,0,12);
-partSphere(ch,"head",.165,.205,.145,mats.skin,0,1.77,.015,16);
-for(const s of [-1,1]) {
-  partSphere(ch,`ear_${s}`,.043,.06,.035,mats.skinLight,s*.158,1.77,.015,10);
-  partSphere(ch,`eye_white_${s}`,.031,.023,.012,mats.eye,s*.061,1.805,.151,10);
-  partSphere(ch,`eye_iris_${s}`,.012,.015,.008,mats.iris,s*.061,1.805,.163,10);
-  partBox(ch,`eyebrow_${s}`,.075,.018,.018,mats.hair,s*.061,1.846,.151);
+// Kaklas ir galva.
+addCylinder(ch, .065, .075, .14, skinMat, 0, 1.39, 0, "neck");
+addSphere(ch, .155, .195, .145, skinMat, 0, 1.59, .015, "head", 18);
+
+// Ausys, akys, antakiai, nosis ir burna – švariai nuskustas veidas.
+for (const side of [-1, 1]) {
+  addSphere(ch, .035, .052, .03, skinLightMat, side*.15, 1.59, .015, "ear", 10);
+  addSphere(ch, .027, .021, .012, eyeWhite, side*.058, 1.625, .148, "eye_white", 10);
+  addSphere(ch, .010, .014, .007, eyeIris, side*.058, 1.625, .159, "eye_iris", 10);
+  addBox(ch, .065, .012, .012, hairMat, side*.058, 1.657, .148, "eyebrow");
 }
-// Nosies tiltelis ir galiukas.
-partBox(ch,"nose_bridge",.035,.065,.035,mats.skinLight,0,1.77,.155);
-partSphere(ch,"nose_tip",.035,.03,.035,mats.skinLight,0,1.745,.177,10);
-// Švariai nuskustas žandikaulis – be barzdos ir ūsų.
-partSphere(ch,"clean_jaw",.125,.075,.082,mats.skin,0,1.685,.075,14);
-// Plaukai ties pakaušiu ir šonais.
-partSphere(ch,"hair_back",.165,.19,.12,mats.hair,0,1.79,-.075,12);
-for(const s of [-1,1]) partSphere(ch,`hair_side_${s}`,.035,.12,.10,mats.hair,s*.145,1.78,-.005,10);
+addBox(ch, .028, .055, .028, skinLightMat, 0, 1.585, .153, "nose_bridge");
+addSphere(ch, .026, .022, .025, skinLightMat, 0, 1.56, .17, "nose_tip", 10);
+addBox(ch, .055, .008, .008, hairMat, 0, 1.525, .151, "mouth_line");
 
-// Kepurė su snapeliu ATSUKTU ATGAL (-Z).
-partSphere(ch,"cap_crown",.17,.105,.16,mats.cap,0,1.94,-.005,12);
-partBox(ch,"cap_back_visor",.235,.035,.19,mats.capHi,0,1.91,-.185);
-partBox(ch,"cap_adjust_strap",.14,.026,.014,mats.metal,0,1.895,-.105);
-partBox(ch,"cap_top_button",.025,.018,.025,mats.capHi,0,2.045,-.005);
-for(const x of [-.055,0,.055]) partSphere(ch,`cap_vent_${x}`,.008,.008,.008,mats.metal,x,1.99,.11,6);
+// Trumpi plaukai ir kepurė.
+addSphere(ch, .15, .15, .12, hairMat, 0, 1.65, -.065, "hair_back", 14);
+for (const side of [-1, 1]) {
+  addSphere(ch, .027, .09, .085, hairMat, side*.14, 1.61, -.005, "hair_side", 10);
+}
+addSphere(ch, .16, .09, .15, capMat, 0, 1.765, -.005, "backward_cap_crown", 14);
+// Snapelis nukreiptas atgal (-Z), ne į veidą.
+addBox(ch, .22, .028, .15, capLight, 0, 1.735, -.17, "backward_cap_visor");
+addBox(ch, .12, .018, .012, metalMat, 0, 1.72, -.095, "cap_adjuster");
+addSphere(ch, .018, .012, .018, capLight, 0, 1.855, -.005, "cap_button", 8);
 
-// Maža laikrodžio detalė ant kairio riešo.
-partBox(aL,"watch_strap",.13,.045,.10,mats.boots,0,-.51,.005);
-partBox(aL,"watch_face",.07,.055,.02,mats.metal,0,-.51,.06);
+// Laikrodis ant kairio riešo.
+addBox(aL, .12, .035, .085, bootMat, 0, -.51, .01, "watch_strap");
+addBox(aL, .065, .045, .018, metalMat, 0, -.51, .058, "watch_face");
 
-// Pradinis siluetas ir šešėliai.
-ch.traverse(o=>{ if(o.isMesh){o.castShadow=true;o.receiveShadow=true;} });
+// Visi modelio elementai meta ir priima šešėlius.
+ch.traverse(o => {
+  if (o.isMesh) {
+    o.castShadow = true;
+    o.receiveShadow = true;
+  }
+});
