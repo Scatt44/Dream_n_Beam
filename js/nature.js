@@ -4,15 +4,15 @@
 'use strict';
 
 const NATURE_ASSETS = {
-  pine:       { file: 'assets/models/nature/pine.glb',       max: 90, shadow: true },
-  oak:        { file: 'assets/models/nature/oak.glb',        max: 70, shadow: true },
-  birch:      { file: 'assets/models/nature/birch.glb',      max: 55, shadow: true },
-  grass:      { file: 'assets/models/nature/grass-clump.glb',max: mobile ? 430 : 680, shadow: false },
-  flowers:    { file: 'assets/models/nature/flowers.glb',    max: mobile ? 65 : 95, shadow: false },
-  berries:    { file: 'assets/models/nature/berry-bush.glb', max: mobile ? 28 : 42, shadow: true },
-  rock:       { file: 'assets/models/nature/mossy-rock.glb', max: mobile ? 27 : 38, shadow: true },
-  mushroom:   { file: 'assets/models/nature/mushroom.glb',  max: mobile ? 34 : 48, shadow: false },
-  stump:      { file: 'assets/models/nature/stump.glb',     max: mobile ? 12 : 18, shadow: true }
+  pine:       { file: 'assets/models/nature/pine.glb',       max: mobile ? 60 : 80, shadow: true },
+  oak:        { file: 'assets/models/nature/oak.glb',        max: mobile ? 42 : 54, shadow: true },
+  birch:      { file: 'assets/models/nature/birch.glb',      max: mobile ? 32 : 42, shadow: true },
+  grass:      { file: 'assets/models/nature/grass-clump.glb',max: mobile ? 300 : 470, shadow: false },
+  flowers:    { file: 'assets/models/nature/flowers.glb',    max: mobile ? 54 : 78, shadow: false },
+  berries:    { file: 'assets/models/nature/berry-bush.glb', max: mobile ? 24 : 34, shadow: true },
+  rock:       { file: 'assets/models/nature/mossy-rock.glb', max: mobile ? 24 : 34, shadow: true },
+  mushroom:   { file: 'assets/models/nature/mushroom.glb',  max: mobile ? 28 : 40, shadow: false },
+  stump:      { file: 'assets/models/nature/stump.glb',     max: mobile ? 10 : 14, shadow: true }
 };
 
 let _natureReady = false;
@@ -44,7 +44,13 @@ function _natureMakeBatches(name, root, config) {
     const material = sourceMaterial ? sourceMaterial.clone() : new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
     material.roughness = 0.92;
     material.metalness = 0;
-    if (name === 'grass' || name === 'flowers') material.side = T.DoubleSide;
+    const partName = String(node.name || '').toLowerCase();
+    // Thin custom leaves and needles are sheets: render both faces on mobile too.
+    if (name === 'grass' || name === 'flowers' ||
+        partName.includes('leaf') || partName.includes('foliage') ||
+        partName.includes('needle') || partName.includes('bark_marks')) {
+      material.side = T.DoubleSide;
+    }
 
     const batch = new T.InstancedMesh(geometry, material, config.max);
     batch.name = 'nature-' + name + '-' + (node.name || parts.length);
@@ -97,11 +103,30 @@ function _natureClearArea(x, z) {
   return true;
 }
 
+function _natureGaussian() {
+  const u = Math.max(0.000001, _natureRand());
+  const v = _natureRand();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
 function _natureScatter(name, count, minX, maxX, minZ, maxZ, scaleMin, scaleMax, collision = 0) {
-  let placed = 0;
-  for (let tries = 0; tries < count * 18 && placed < count; tries++) {
-    const x = minX + _natureRand() * (maxX - minX);
-    const z = minZ + _natureRand() * (maxZ - minZ);
+  let placed = 0, anchorX = 0, anchorZ = 0, clusterLeft = 0;
+  for (let tries = 0; tries < count * 24 && placed < count; tries++) {
+    // Six-to-ten specimens share a loose center, creating natural groves
+    // rather than an evenly sprinkled field. A minority remain isolated.
+    if (clusterLeft <= 0) {
+      if (_natureRand() < 0.18) {
+        anchorX = minX + _natureRand() * (maxX - minX);
+        anchorZ = minZ + _natureRand() * (maxZ - minZ);
+        clusterLeft = 1;
+      } else {
+        anchorX = minX + _natureRand() * (maxX - minX);
+        anchorZ = minZ + _natureRand() * (maxZ - minZ);
+        clusterLeft = 5 + Math.floor(_natureRand() * 6);
+      }
+    }
+    clusterLeft--;
+    const x = Math.max(minX, Math.min(maxX, anchorX + _natureGaussian() * 5.8));
+    const z = Math.max(minZ, Math.min(maxZ, anchorZ + _natureGaussian() * 5.8));
     if (!_natureClearArea(x, z)) continue;
     const s = scaleMin + _natureRand() * (scaleMax - scaleMin);
     if (_natureAdd(name, x, z, s, _natureRand() * Math.PI * 2, collision * s)) placed++;
@@ -109,9 +134,9 @@ function _natureScatter(name, count, minX, maxX, minZ, maxZ, scaleMin, scaleMax,
 }
 
 function _natureBuildWorld() {
-  const nearTrees = mobile ? 34 : 48;
-  const midTrees = mobile ? 20 : 30;
-  const farTrees = mobile ? 34 : 52;
+  const nearTrees = mobile ? 54 : 76;
+  const midTrees = mobile ? 30 : 42;
+  const farTrees = mobile ? 58 : 84;
 
   // Close and middle forest: irregular distribution, with clear construction space.
   _natureScatter('pine', Math.round(nearTrees * 0.46), -62, 62, -62, 54, 0.82, 1.22, 0.72);
@@ -136,12 +161,12 @@ function _natureBuildWorld() {
   }
 
   // Ground cover is scattered in clusters; avoid the build plot and path.
-  _natureScatter('grass', mobile ? 360 : 560, -64, 64, -65, 58, 0.68, 1.30, 0);
-  _natureScatter('flowers', mobile ? 42 : 66, -58, 58, -58, 52, 0.72, 1.12, 0);
-  _natureScatter('berries', mobile ? 19 : 29, -58, 58, -58, 52, 0.72, 1.12, 0.48);
-  _natureScatter('rock', mobile ? 20 : 30, -60, 60, -60, 54, 0.52, 1.16, 0.40);
-  _natureScatter('mushroom', mobile ? 24 : 36, -58, 58, -58, 52, 0.60, 1.08, 0);
-  _natureScatter('stump', mobile ? 8 : 12, -58, 58, -58, 52, 0.72, 1.12, 0.42);
+  _natureScatter('grass', mobile ? 250 : 390, -64, 64, -65, 58, 0.68, 1.30, 0);
+  _natureScatter('flowers', mobile ? 46 : 68, -58, 58, -58, 52, 0.72, 1.12, 0);
+  _natureScatter('berries', mobile ? 18 : 26, -58, 58, -58, 52, 0.72, 1.12, 0.48);
+  _natureScatter('rock', mobile ? 18 : 26, -60, 60, -60, 54, 0.52, 1.16, 0.40);
+  _natureScatter('mushroom', mobile ? 22 : 32, -58, 58, -58, 52, 0.60, 1.08, 0);
+  _natureScatter('stump', mobile ? 8 : 11, -58, 58, -58, 52, 0.72, 1.12, 0.42);
 }
 
 function natureUpdate(dt, elapsed) {
@@ -193,5 +218,5 @@ function natureUpdate(dt, elapsed) {
     const hint = document.getElementById('hint');
     if (hint) hint.textContent = 'Dalis gamtos objektų neįkelta. Patikrink assets/models/nature/ failus.';
   }
-  console.info('Build Cruiser Nature V6:', loaded.size + '/' + entries.length, 'modelių įkelta');
+  console.info('Build Cruiser Nature V7:', loaded.size + '/' + entries.length, 'modelių įkelta');
 })();

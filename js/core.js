@@ -7,7 +7,7 @@ R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.35:1.8));R.setSize(innerWidth
 if('outputEncoding' in R)R.outputEncoding=T.sRGBEncoding;
 if('toneMapping' in R){R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12}
 document.body.prepend(R.domElement);
-const sky=new T.Color(0x9fc9df);const sc=new T.Scene();sc.background=sky;sc.fog=new T.Fog(0x9fc9df, mobile?28:38, mobile?88:125);
+const sky=new T.Color(0x9fc9df);const sc=new T.Scene();sc.background=sky;sc.fog=new T.Fog(0x9fc9df, mobile?38:50, mobile?118:155);
 const cam=new T.PerspectiveCamera(60,innerWidth/innerHeight,.1,240);
 const hemi=new T.HemisphereLight(0xeaf6ff,0x667b4b,1.15);sc.add(hemi);
 const sun=new T.DirectionalLight(0xfff0d2,1.15);sun.position.set(30,55,20);sun.castShadow=true;sun.shadow.mapSize.set(mobile?1024:1536,mobile?1024:1536);sun.shadow.camera.left=sun.shadow.camera.bottom=-32;sun.shadow.camera.right=sun.shadow.camera.top=32;sun.shadow.camera.near=1;sun.shadow.camera.far=145;sun.shadow.bias=-.00035;sun.shadow.radius=3;sc.add(sun);sc.add(sun.target);

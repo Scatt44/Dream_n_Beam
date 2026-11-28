@@ -15,11 +15,11 @@ function makeGroundTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 512;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#607e49';
+  ctx.fillStyle = '#66804d';
   ctx.fillRect(0, 0, 512, 512);
 
   // Fine mottled soil/grass color variation, baked locally (no network assets).
-  for (let i = 0; i < 19000; i++) {
+  for (let i = 0; i < 24000; i++) {
     const g = 75 + _worldRand() * 58;
     const alpha = 0.07 + _worldRand() * 0.15;
     ctx.fillStyle = `rgba(${Math.floor(42 + _worldRand() * 24)},${Math.floor(g)},${Math.floor(31 + _worldRand() * 20)},${alpha})`;
@@ -28,7 +28,7 @@ function makeGroundTexture() {
     ctx.arc(_worldRand() * 512, _worldRand() * 512, r, 0, Math.PI * 2);
     ctx.fill();
   }
-  for (let i = 0; i < 950; i++) {
+  for (let i = 0; i < 1450; i++) {
     const x = _worldRand() * 512;
     const y = _worldRand() * 512;
     const len = 2 + _worldRand() * 9;
@@ -38,6 +38,18 @@ function makeGroundTexture() {
     ctx.moveTo(x, y);
     ctx.lineTo(x + (_worldRand() - 0.5) * len, y - len);
     ctx.stroke();
+  }
+  // Tiny leaf-litter and soil flecks add a second scale of ground detail.
+  for (let i = 0; i < 720; i++) {
+    const x = _worldRand() * 512, y = _worldRand() * 512;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(_worldRand() * Math.PI);
+    ctx.fillStyle = ['rgba(112,91,54,.20)','rgba(151,133,82,.16)','rgba(54,91,43,.18)'][i % 3];
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 1.2 + _worldRand() * 2.2, .45 + _worldRand() * .8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
   const texture = new T.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = T.RepeatWrapping;
