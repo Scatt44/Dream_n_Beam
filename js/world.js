@@ -1,166 +1,330 @@
-// BUILD_CRUISER – BALANCED CUSTOM NATURE V4
-// Tree canopy rebuild: base-up pine tiers + large overlapping broadleaf crowns.
-// Three.js r128. Uses existing globals T, sc, R, mobile. Preserves obs collision array.
+// BUILD_CRUISER V5 — BALANCED CUSTOM NATURE
+// Built against the current project globals in core.js:
+// T, sc, R, mobile. Preserves gr, yard, path and obs interfaces
+// used by shadows.js, main.js and vehicle.js. Three.js r128.
 
 const obs = [];
-let _nSeed = 441901;
-const _nRand = () => ((_nSeed = (_nSeed * 1664525 + 1013904223) >>> 0) / 4294967296);
-const _nMobile = !!mobile;
-const _nDummy = new T.Object3D();
-const _nMat = (c,r=0.95) => new T.MeshStandardMaterial({color:c,roughness:r,metalness:0});
-const _nAdd = (parent,geo,material,x,y,z,sx=1,sy=1,sz=1) => {
-  const m=new T.Mesh(geo,material);
-  m.position.set(x,y,z);m.scale.set(sx,sy,sz);
-  m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
-};
+let _v5seed = 20261128;
+const _v5rand = () => ((_v5seed = (_v5seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const _v5mobile = !!mobile;
+const _v5dummy = new T.Object3D();
+const _v5mat = (color, roughness=1) => new T.MeshStandardMaterial({color, roughness, metalness:0});
 
-// Locally generated ground texture; no remote files or network access.
-const _nCanvas=document.createElement('canvas');_nCanvas.width=_nCanvas.height=512;
-const _nCtx=_nCanvas.getContext('2d');_nCtx.fillStyle='#829f62';_nCtx.fillRect(0,0,512,512);
-for(let i=0;i<10000;i++){
-  const g=78+_nRand()*65,r=.6+_nRand()*2;
-  _nCtx.fillStyle=`rgba(${Math.floor(35+g*.3)},${Math.floor(g)},${Math.floor(27+_nRand()*20)},${.07+_nRand()*.14})`;
-  _nCtx.beginPath();_nCtx.arc(_nRand()*512,_nRand()*512,r,0,Math.PI*2);_nCtx.fill();
-}
-const _nTex=new T.CanvasTexture(_nCanvas);_nTex.wrapS=_nTex.wrapT=T.RepeatWrapping;_nTex.repeat.set(9,9);
-_nTex.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());
-const _nGround=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshStandardMaterial({map:_nTex,roughness:1}));
-_nGround.rotation.x=-Math.PI/2;_nGround.receiveShadow=true;sc.add(_nGround);
-
-// Keep the existing yard/path footprint.
-const yard=new T.Mesh(new T.PlaneGeometry(14,12),_nMat(0xb6a17d));
-yard.rotation.x=-Math.PI/2;yard.position.set(0,.012,-12);yard.receiveShadow=true;sc.add(yard);
-const path=new T.Mesh(new T.PlaneGeometry(3.2,18),_nMat(0xc8b99b));
-path.rotation.x=-Math.PI/2;path.position.set(0,.018,-1);path.receiveShadow=true;sc.add(path);
-
-// IMPORTANT: geometries remain centered; their mesh positions determine the height.
-// This prevents canopy geometry from being translated twice or ending up near the ground.
-const _nTrunkGeo=new T.CylinderGeometry(.15,.23,2.8,7);
-const _nPineGeo=new T.ConeGeometry(1,1.65,8);
-_nPineGeo.translate(0,.825,0); // cone base is now at local y=0, tip at y=1.65
-const _nLeafGeo=new T.IcosahedronGeometry(1,1);
-const _nBranchGeo=new T.CylinderGeometry(.045,.075,1,6);
-const _nTrunkMat=_nMat(0x765034),_nBirchMat=_nMat(0xe5dfce);
-const _nPineMats=[0x24683a,0x317943,0x408b4b].map(c=>_nMat(c));
-const _nLeafMats=[0x39783b,0x4b8b43,0x5b984a,0x6a9e4d].map(c=>_nMat(c));
-
-function _nTreeTrunk(group,birch=false){
-  _nAdd(group,_nTrunkGeo,birch?_nBirchMat:_nTrunkMat,0,1.4,0,birch?.78:1,1,birch?.78:1);
-}
-function _nPine(x,z,s,rot){
-  const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rot;g.scale.setScalar(s);
-  _nTreeTrunk(g,false);
-  // Each tier starts at its base and overlaps the tier below.
-  _nAdd(g,_nPineGeo,_nPineMats[0],0,1.15,0,1.55,1.35,1.55);
-  _nAdd(g,_nPineGeo,_nPineMats[1],0,2.05,0,1.25,1.22,1.25);
-  _nAdd(g,_nPineGeo,_nPineMats[2],0,2.88,0,.94,1.10,.94);
-  sc.add(g);obs.push([x,z,1.0*s]);
-}
-function _nBroadleaf(x,z,s,rot,birch=false){
-  const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rot;g.scale.setScalar(s);
-  _nTreeTrunk(g,birch);
-  // Forked branches terminate inside the crown, so no bare sticks protrude.
-  for(let k=0;k<4;k++){
-    const a=k*Math.PI/2;
-    const b=_nAdd(g,_nBranchGeo,_nTrunkMat,Math.cos(a)*.28,2.15,Math.sin(a)*.28,.82,.82,.82);
-    b.rotation.z=Math.cos(a)*.62;b.rotation.x=Math.sin(a)*.62;
+function _v5paintGround() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#829d63';
+  ctx.fillRect(0,0,512,512);
+  // Fine color variation and scattered soil/grass flecks.
+  for (let i=0; i<16000; i++) {
+    const v = 75 + _v5rand()*72;
+    ctx.fillStyle = `rgba(${Math.floor(31+v*.32)},${Math.floor(v)},${Math.floor(24+_v5rand()*25)},${.06+_v5rand()*.14})`;
+    const r = .5 + _v5rand()*2.1;
+    ctx.beginPath();
+    ctx.arc(_v5rand()*512,_v5rand()*512,r,0,Math.PI*2);
+    ctx.fill();
   }
-  // Large overlapping custom leaf clusters make one continuous, readable canopy.
-  const clusters=[
-    [-.68,2.72,0, .88,.78,.86],[-.25,3.02,.42,.86,.84,.86],
-    [.48,2.78,-.26,.92,.82,.9],[.72,3.12,.35,.76,.78,.8],
-    [-.42,3.48,-.30,.82,.78,.82],[.18,3.55,.08,.95,.84,.9],
-    [-.02,2.72,-.58,.78,.72,.82]
+  for (let i=0; i<170; i++) {
+    ctx.strokeStyle = 'rgba(45,75,34,.10)';
+    ctx.lineWidth = .7 + _v5rand()*1.3;
+    ctx.beginPath();
+    const x = _v5rand()*512, y = _v5rand()*512;
+    ctx.moveTo(x,y);
+    ctx.lineTo(x+_v5rand()*24-12,y+_v5rand()*24-12);
+    ctx.stroke();
+  }
+  const tex = new T.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.repeat.set(10,10);
+  tex.anisotropy = Math.min(4,R.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+// Keep the expected global ground mesh name "gr" for shadows.js.
+const groundMat = new T.MeshStandardMaterial({map:_v5paintGround(), color:0xffffff, roughness:1});
+const gr = new T.Mesh(new T.PlaneGeometry(300,300),groundMat);
+gr.rotation.x = -Math.PI/2;
+gr.receiveShadow = true;
+sc.add(gr);
+
+// Keep the original yard/path sizes and coordinates for the building layout.
+const yard = new T.Mesh(new T.PlaneGeometry(14,12),_v5mat(0xb6a17d));
+yard.rotation.x = -Math.PI/2;
+yard.position.set(0,.012,-12);
+yard.receiveShadow = true;
+sc.add(yard);
+
+const path = new T.Mesh(new T.PlaneGeometry(3.2,18),_v5mat(0xc8b99b));
+path.rotation.x = -Math.PI/2;
+path.position.set(0,.018,-1);
+path.receiveShadow = true;
+sc.add(path);
+
+// Shared geometries are translated once so their local base is y=0.
+// Instance transforms then place the object at ground level exactly once.
+const _v5trunkGeo = new T.CylinderGeometry(.15,.24,2.8,8);
+_v5trunkGeo.translate(0,1.4,0);
+const _v5birchGeo = new T.CylinderGeometry(.13,.19,3.1,8);
+_v5birchGeo.translate(0,1.55,0);
+
+const _v5pine1 = new T.ConeGeometry(1.25,1.95,8);
+_v5pine1.translate(0,2.05,0);
+const _v5pine2 = new T.ConeGeometry(1.02,1.75,8);
+_v5pine2.translate(0,2.95,0);
+const _v5pine3 = new T.ConeGeometry(.76,1.55,8);
+_v5pine3.translate(0,3.75,0);
+
+const _v5crownGeo = new T.IcosahedronGeometry(1,1);
+const _v5branchGeo = new T.CylinderGeometry(.045,.075,1,6);
+const _v5trunkMat = _v5mat(0x765034);
+const _v5birchMat = _v5mat(0xe5dfce);
+const _v5pineMats = [0x286d3d,0x347e45,0x438d4e].map(c=>_v5mat(c));
+const _v5leafMats = [0x397b3d,0x4b8c43,0x5b994a,0x6a9f50].map(c=>_v5mat(c));
+
+const _v5treeN = _v5mobile ? 25 : 42;
+const _v5trunks = new T.InstancedMesh(_v5trunkGeo,_v5trunkMat,_v5treeN);
+const _v5birches = new T.InstancedMesh(_v5birchGeo,_v5birchMat,_v5treeN);
+const _v5p1 = new T.InstancedMesh(_v5pine1,_v5pineMats[0],_v5treeN);
+const _v5p2 = new T.InstancedMesh(_v5pine2,_v5pineMats[1],_v5treeN);
+const _v5p3 = new T.InstancedMesh(_v5pine3,_v5pineMats[2],_v5treeN);
+const _v5broad = new T.InstancedMesh(_v5crownGeo,_v5leafMats[0],_v5treeN*6);
+const _v5branches = new T.InstancedMesh(_v5branchGeo,_v5trunkMat,_v5treeN*3);
+let _v5treeIndex = 0, _v5broadIndex = 0, _v5branchIndex = 0;
+const _v5treeData = [];
+
+function _v5matrix(x,y,z,s,ry=0,rz=0,sx=s,sy=s,sz=s) {
+  _v5dummy.position.set(x,y,z);
+  _v5dummy.rotation.set(0,ry,rz);
+  _v5dummy.scale.set(sx,sy,sz);
+  _v5dummy.updateMatrix();
+  return _v5dummy.matrix;
+}
+function _v5addBroadCrown(x,z,s,rot,phaseColor) {
+  const clusters = [
+    [-.62,2.92,0,.82,.76,.82],
+    [-.22,3.35,.38,.88,.82,.86],
+    [.48,3.05,-.28,.92,.82,.9],
+    [.66,3.42,.32,.78,.76,.82],
+    [-.42,3.92,-.30,.82,.78,.84],
+    [.12,4.00,.06,.96,.84,.92]
   ];
-  clusters.forEach((p,i)=>_nAdd(g,_nLeafGeo,_nLeafMats[(i+(birch?1:0))%_nLeafMats.length],
-    p[0],p[1],p[2],p[3],p[4],p[5]));
-  sc.add(g);obs.push([x,z,1.0*s]);
+  const color = new T.Color([0x397b3d,0x4b8c43,0x5b994a,0x6a9f50][phaseColor%4]);
+  for (const p of clusters) {
+    const lx = p[0]*s, lz = p[2]*s;
+    const wx = x + lx*Math.cos(rot) + lz*Math.sin(rot);
+    const wz = z - lx*Math.sin(rot) + lz*Math.cos(rot);
+    const m = _v5matrix(wx,p[1]*s,wz,s,rot,0,p[3],p[4],p[5]);
+    _v5broad.setMatrixAt(_v5broadIndex,m);
+    _v5broad.setColorAt(_v5broadIndex,color);
+    _v5broadIndex++;
+  }
+}
+function _v5addBranches(x,z,s,rot) {
+  for (let k=0;k<3;k++) {
+    const a = rot + k*Math.PI*2/3;
+    const wx = x + Math.cos(a)*.30*s;
+    const wz = z + Math.sin(a)*.30*s;
+    const m = _v5matrix(wx,2.28*s,wz,s,a,0,.75,.75,.75);
+    _v5branches.setMatrixAt(_v5branchIndex++,m);
+  }
 }
 
-// Nearby forest, kept clear of the starting house and path.
-const _nTreeCount=_nMobile?25:40;let _nPlaced=0;
-for(let tries=0;tries<_nTreeCount*10&&_nPlaced<_nTreeCount;tries++){
-  const a=_nRand()*Math.PI*2,r=14+_nRand()*49;
-  const x=Math.cos(a)*r,z=Math.sin(a)*r-7;
-  if(Math.hypot(x,z+12)<14||Math.hypot(x,z)<8)continue;
-  const s=.82+_nRand()*.42,rot=_nRand()*Math.PI*2,k=_nRand();
-  if(k<.5)_nPine(x,z,s,rot);else _nBroadleaf(x,z,s,rot,k>.83);
-  _nPlaced++;
+// Tree distribution deliberately avoids the house/yard, starting position and car.
+for (let tries=0; tries<_v5treeN*12 && _v5treeIndex<_v5treeN; tries++) {
+  const a = _v5rand()*Math.PI*2;
+  const r = 15 + _v5rand()*48;
+  const x = Math.cos(a)*r;
+  const z = Math.sin(a)*r - 7;
+  if (Math.hypot(x,z+12)<15 || Math.hypot(x,z)<11 || Math.hypot(x-6,z-4)<6) continue;
+
+  const typeRoll = _v5rand();
+  const type = typeRoll < .48 ? 0 : typeRoll < .84 ? 1 : 2;
+  const s = .82 + _v5rand()*.48;
+  const rot = _v5rand()*Math.PI*2;
+  const matrix = _v5matrix(x,0,z,s,rot);
+  // Hide unused slots in every instanced batch; otherwise untouched slots
+  // render default meshes at the world origin.
+  const hidden = _v5matrix(0,0,0,0);
+  _v5trunks.setMatrixAt(_v5treeIndex,hidden);
+  _v5birches.setMatrixAt(_v5treeIndex,hidden);
+  _v5p1.setMatrixAt(_v5treeIndex,hidden);
+  _v5p2.setMatrixAt(_v5treeIndex,hidden);
+  _v5p3.setMatrixAt(_v5treeIndex,hidden);
+
+  if (type===0) {
+    _v5trunks.setMatrixAt(_v5treeIndex,matrix);
+    _v5p1.setMatrixAt(_v5treeIndex,matrix);
+    _v5p2.setMatrixAt(_v5treeIndex,matrix);
+    _v5p3.setMatrixAt(_v5treeIndex,matrix);
+    const ci = Math.floor(_v5rand()*3);
+    _v5p1.setColorAt(_v5treeIndex,new T.Color([0x286d3d,0x347e45,0x438d4e][ci]));
+    _v5p2.setColorAt(_v5treeIndex,new T.Color([0x286d3d,0x347e45,0x438d4e][ci]));
+    _v5p3.setColorAt(_v5treeIndex,new T.Color([0x286d3d,0x347e45,0x438d4e][ci]));
+  } else {
+    if (type===2) _v5birches.setMatrixAt(_v5treeIndex,matrix);
+    else _v5trunks.setMatrixAt(_v5treeIndex,matrix);
+    _v5addBroadCrown(x,z,s,rot,Math.floor(_v5rand()*4));
+    _v5addBranches(x,z,s,rot);
+  }
+  _v5treeData.push({x,z,s,type,rot,phase:_v5rand()*6.28});
+  obs.push([x,z,type===0?s:1.15*s]);
+  _v5treeIndex++;
 }
 
-// Continuous distant tree line with visible foliage on every silhouette.
-const _nFar=_nMobile?38:62;
-for(let i=0;i<_nFar;i++){
-  const a=i/_nFar*Math.PI*2+(_nRand()-.5)*.08,r=65+_nRand()*26;
-  const x=Math.cos(a)*r,z=Math.sin(a)*r-7,s=.38+_nRand()*.24;
-  const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(s);
-  _nTreeTrunk(g,false);
+for (const mesh of [_v5trunks,_v5birches,_v5p1,_v5p2,_v5p3]) {
+  mesh.count = _v5treeIndex;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  sc.add(mesh);
+}
+_v5broad.count = _v5broadIndex;
+_v5broad.castShadow = true;
+_v5broad.receiveShadow = true;
+sc.add(_v5broad);
+_v5branches.count = _v5branchIndex;
+_v5branches.castShadow = true;
+sc.add(_v5branches);
+
+// A denser but smaller tree belt gives the horizon a forest silhouette.
+const _v5farN = _v5mobile ? 38 : 58;
+const _v5farTrunks = new T.InstancedMesh(_v5trunkGeo,_v5trunkMat,_v5farN);
+const _v5farP1 = new T.InstancedMesh(_v5pine1,_v5pineMats[0],_v5farN);
+const _v5farP2 = new T.InstancedMesh(_v5pine2,_v5pineMats[1],_v5farN);
+const _v5farP3 = new T.InstancedMesh(_v5pine3,_v5pineMats[2],_v5farN);
+const _v5farBroad = new T.InstancedMesh(_v5crownGeo,_v5leafMats[1],_v5farN*4);
+let _v5farBroadI=0;
+for (let i=0;i<_v5farN;i++) {
+  const a=i/_v5farN*Math.PI*2+(_v5rand()-.5)*.09;
+  const r=68+_v5rand()*24,x=Math.cos(a)*r,z=Math.sin(a)*r-7,s=.34+_v5rand()*.25;
+  const rot=_v5rand()*6.28,m=_v5matrix(x,0,z,s,rot);
+  const hiddenFar = _v5matrix(0,0,0,0);
+  _v5farTrunks.setMatrixAt(i,m);
+  _v5farP1.setMatrixAt(i,hiddenFar);
+  _v5farP2.setMatrixAt(i,hiddenFar);
+  _v5farP3.setMatrixAt(i,hiddenFar);
   if(i%3===0){
-    _nAdd(g,_nPineGeo,_nPineMats[0],0,1.2,0,1.55,1.3,1.55);
-    _nAdd(g,_nPineGeo,_nPineMats[1],0,2.0,0,1.1,1.1,1.1);
-    _nAdd(g,_nPineGeo,_nPineMats[2],0,2.7,0,.8,.95,.8);
-  }else{
-    for(let k=0;k<6;k++){
-      const an=k*Math.PI/3;
-      _nAdd(g,_nLeafGeo,_nLeafMats[k%4],Math.cos(an)*.48,2.9+(k%2)*.35,Math.sin(an)*.48,.95,.9,.95);
+    _v5farP1.setMatrixAt(i,m);_v5farP2.setMatrixAt(i,m);_v5farP3.setMatrixAt(i,m);
+  } else {
+    const clusters=[[-.5,3,0,.9,.8,.9],[.35,3.1,.1,.95,.85,.95],[-.2,3.8,.2,.9,.8,.9],[.45,3.7,-.2,.85,.8,.85]];
+    for(const p of clusters){
+      const wx=x+p[0]*s*Math.cos(rot)+p[2]*s*Math.sin(rot);
+      const wz=z-p[0]*s*Math.sin(rot)+p[2]*s*Math.cos(rot);
+      _v5farBroad.setMatrixAt(_v5farBroadI,_v5matrix(wx,p[1]*s,wz,s,rot,0,p[3],p[4],p[5]));
+      _v5farBroad.setColorAt(_v5farBroadI,new T.Color([0x397b3d,0x4b8c43,0x5b994a][i%3]));
+      _v5farBroadI++;
     }
   }
-  sc.add(g);
+}
+_v5farBroad.count=_v5farBroadI;
+for(const m of [_v5farTrunks,_v5farP1,_v5farP2,_v5farP3,_v5farBroad]) {
+  m.castShadow=false;m.receiveShadow=false;sc.add(m);
 }
 
-// Broad-blade grass clumps, instanced for performance.
-const _nGrassGeo=new T.BufferGeometry();
-_nGrassGeo.setAttribute('position',new T.Float32BufferAttribute([
- -.11,0,0,.11,0,0,.035,.48,0,.005,.72,0,
- 0,0,-.11,0,0,.11,0,.44,.035,0,.66,.005,
- -.08,0,-.08,.08,0,.08,-.035,.4,.035,-.01,.6,.01
+// Richer grass: three broad blades per clump, instanced for mobile performance.
+const _v5grassGeo = new T.BufferGeometry();
+_v5grassGeo.setAttribute('position',new T.Float32BufferAttribute([
+  -.12,0,0,.12,0,0,.045,.42,0,.008,.68,0,
+  0,0,-.12,0,0,.12,0,.40,.045,0,.64,.008,
+  -.09,0,-.08,.09,0,.08,-.035,.34,.035,-.008,.56,.008
 ],3));
-_nGrassGeo.setIndex([0,1,2,2,1,3,4,5,6,6,5,7,8,9,10,10,9,11]);_nGrassGeo.computeVertexNormals();
-const _nGrassMat=_nMat(0x63964b);_nGrassMat.side=T.DoubleSide;
-const _nGrassN=_nMobile?850:1450,_nGrass=new T.InstancedMesh(_nGrassGeo,_nGrassMat,_nGrassN);
-for(let i=0;i<_nGrassN;i++){
-  const x=(_nRand()-.5)*135,z=(_nRand()-.5)*135-7,s=.72+_nRand()*.75;
-  _nDummy.position.set(x,.015,z);_nDummy.rotation.set(0,_nRand()*6.28,(_nRand()-.5)*.1);
-  _nDummy.scale.set(s,s,s);_nDummy.updateMatrix();_nGrass.setMatrixAt(i,_nDummy.matrix);
+_v5grassGeo.setIndex([0,1,2,2,1,3,4,5,6,6,5,7,8,9,10,10,9,11]);
+_v5grassGeo.computeVertexNormals();
+const _v5grassMat = _v5mat(0x66964d);
+_v5grassMat.side = T.DoubleSide;
+const _v5grassN = _v5mobile ? 760 : 1350;
+const _v5grass = new T.InstancedMesh(_v5grassGeo,_v5grassMat,_v5grassN);
+const _v5grassData = [];
+let _v5grassI=0;
+for(let tries=0;tries<_v5grassN*4 && _v5grassI<_v5grassN;tries++){
+  const x=(_v5rand()-.5)*132,z=(_v5rand()-.5)*132-7;
+  if(Math.abs(x)<2.1 && z>-11 && z<9)continue;
+  if(Math.abs(x)<7.5 && z>-18 && z<-6)continue;
+  const s=.65+_v5rand()*.85,rot=_v5rand()*6.28,phase=_v5rand()*6.28,amp=.018+_v5rand()*.035;
+  _v5grassData.push({x,z,s,rot,phase,amp});
+  _v5grass.setMatrixAt(_v5grassI,_v5matrix(x,.014,z,s,rot));
+  _v5grassI++;
 }
-_nGrass.instanceMatrix.needsUpdate=true;_nGrass.receiveShadow=true;sc.add(_nGrass);
+_v5grass.count=_v5grassI;
+_v5grass.receiveShadow=true;
+sc.add(_v5grass);
+// Gentle wind animation. Update only this one instanced batch once per frame.
+_v5grass.onBeforeRender=()=>{
+  const t=performance.now()*.001;
+  for(let i=0;i<_v5grassData.length;i++){
+    const b=_v5grassData[i];
+    _v5dummy.position.set(b.x,.014,b.z);
+    _v5dummy.rotation.set(0,b.rot,Math.sin(t*1.25+b.phase)*b.amp);
+    _v5dummy.scale.set(b.s,b.s,b.s);
+    _v5dummy.updateMatrix();
+    _v5grass.setMatrixAt(i,_v5dummy.matrix);
+  }
+  _v5grass.instanceMatrix.needsUpdate=true;
+};
 
-// Bushes with red berries.
-const _nBushGeo=new T.IcosahedronGeometry(.6,1),_nBushMats=[0x3e7d3e,0x508e46,0x609b4c].map(c=>_nMat(c));
-const _nBerryGeo=new T.SphereGeometry(.07,7,6),_nBerryMat=_nMat(0xb83245,.7);
-for(let i=0;i<(_nMobile?15:24);i++){
-  const a=_nRand()*6.28,r=10+_nRand()*47,x=Math.cos(a)*r,z=Math.sin(a)*r-7;
-  if(Math.hypot(x,z+12)<12||Math.hypot(x,z)<7)continue;
-  const s=.55+_nRand()*.45;
-  for(let k=0;k<4;k++){const an=k*Math.PI/2;_nAdd(sc,_nBushGeo,_nBushMats[k%3],x+Math.cos(an)*s*.35,s*.55,z+Math.sin(an)*s*.35,s,s*.85,s)}
-  for(let k=0;k<4;k++)_nAdd(sc,_nBerryGeo,_nBerryMat,x+(_nRand()-.5)*s,s*.92+_nRand()*.14,z+(_nRand()-.5)*s);
+// Berry bushes: multiple overlapping lobes and visible berries.
+const _v5bushGeo = new T.IcosahedronGeometry(.58,1);
+const _v5bushMats = [0x3d793c,0x4d8b43,0x5e9849].map(c=>_v5mat(c));
+const _v5berryGeo = new T.SphereGeometry(.065,7,6);
+const _v5berryMat = _v5mat(0xb52e43,.75);
+const _v5bushN = _v5mobile ? 13 : 22;
+for(let i=0;i<_v5bushN;i++){
+  const a=_v5rand()*Math.PI*2,r=11+_v5rand()*47,x=Math.cos(a)*r,z=Math.sin(a)*r-7,s=.55+_v5rand()*.42;
+  if(Math.hypot(x,z+12)<13||Math.hypot(x,z)<9)continue;
+  for(let k=0;k<4;k++){
+    const an=k*Math.PI/2;
+    const b=new T.Mesh(_v5bushGeo,_v5bushMats[k%3]);
+    b.position.set(x+Math.cos(an)*s*.30,s*.53+(k%2)*.06,z+Math.sin(an)*s*.30);
+    b.scale.set(s,s*.86,s);b.rotation.y=_v5rand()*6.28;b.castShadow=true;sc.add(b);
+  }
+  for(let k=0;k<4;k++){
+    const berry=new T.Mesh(_v5berryGeo,_v5berryMat);
+    berry.position.set(x+(_v5rand()-.5)*s,s*.96+_v5rand()*.12,z+(_v5rand()-.5)*s);
+    berry.castShadow=false;sc.add(berry);
+  }
   obs.push([x,z,s*.8]);
 }
 
-// Colorful flower patches.
-const _nStemGeo=new T.CylinderGeometry(.012,.018,.26,5),_nPetalGeo=new T.SphereGeometry(.075,7,5),_nCenterGeo=new T.SphereGeometry(.04,7,5);
-const _nStemMat=_nMat(0x397b3c),_nCenterMat=_nMat(0xf2c64b);
-const _nPetalMats=[0xfff2df,0xffd34e,0xe58ac1,0x9c83dc,0xf18b62].map(c=>_nMat(c));
-for(let i=0;i<(_nMobile?17:28);i++){
-  const a=_nRand()*6.28,r=5+_nRand()*48,cx=Math.cos(a)*r,cz=Math.sin(a)*r-7;
-  if(Math.hypot(cx,cz+12)<10||Math.hypot(cx,cz)<4)continue;
-  const pm=_nPetalMats[Math.floor(_nRand()*_nPetalMats.length)];
-  for(let j=0;j<4;j++){
-    const x=cx+(_nRand()-.5),z=cz+(_nRand()-.5),h=.2+_nRand()*.16;
-    _nAdd(sc,_nStemGeo,_nStemMat,x,h/2,z);
-    const head=new T.Group();head.position.set(x,h+.1,z);sc.add(head);
-    for(let k=0;k<5;k++){const an=k*Math.PI*2/5;_nAdd(head,_nPetalGeo,pm,Math.cos(an)*.08,0,Math.sin(an)*.08,1,.7,1)}
-    _nAdd(head,_nCenterGeo,_nCenterMat,0,0,0);
+// Flower patches: several blooms together rather than isolated single flowers.
+const _v5stemGeo=new T.CylinderGeometry(.012,.018,.28,5);
+const _v5petalGeo=new T.SphereGeometry(.075,7,5);
+const _v5centerGeo=new T.SphereGeometry(.04,7,5);
+const _v5stemMat=_v5mat(0x39783a);
+const _v5centerMat=_v5mat(0xf2c64b);
+const _v5petalMats=[0xfff0dc,0xffd34e,0xe58ac1,0x9c83dc,0xf18b62].map(c=>_v5mat(c,.9));
+const _v5patchN=_v5mobile?17:28;
+for(let i=0;i<_v5patchN;i++){
+  const a=_v5rand()*Math.PI*2,r=5+_v5rand()*47,cx=Math.cos(a)*r,cz=Math.sin(a)*r-7;
+  if(Math.hypot(cx,cz+12)<11||Math.hypot(cx,cz)<5)continue;
+  const petalMat=_v5petalMats[Math.floor(_v5rand()*_v5petalMats.length)];
+  const count=3+Math.floor(_v5rand()*3);
+  for(let j=0;j<count;j++){
+    const x=cx+(_v5rand()-.5)*.9,z=cz+(_v5rand()-.5)*.9,h=.20+_v5rand()*.17;
+    const stem=new T.Mesh(_v5stemGeo,_v5stemMat);stem.position.set(x,h*.5,z);sc.add(stem);
+    const head=new T.Group();head.position.set(x,h+.10,z);head.rotation.y=_v5rand()*6.28;sc.add(head);
+    for(let k=0;k<5;k++){
+      const an=k*Math.PI*2/5,p=new T.Mesh(_v5petalGeo,petalMat);
+      p.position.set(Math.cos(an)*.08,0,Math.sin(an)*.08);p.scale.y=.7;head.add(p);
+    }
+    head.add(new T.Mesh(_v5centerGeo,_v5centerMat));
   }
 }
 
-// Moss-covered low-poly stones.
-const _nRockGeo=new T.DodecahedronGeometry(1,1),_nRockMat=_nMat(0x858b80);
-const _nMossGeo=new T.SphereGeometry(.44,8,5),_nMossMat=_nMat(0x527b43);
-for(let i=0;i<(_nMobile?13:22);i++){
-  const a=_nRand()*6.28,r=9+_nRand()*48,x=Math.cos(a)*r,z=Math.sin(a)*r-7,s=.38+_nRand()*.62;
-  if(Math.hypot(x,z+12)<11||Math.hypot(x,z)<6)continue;
-  _nAdd(sc,_nRockGeo,_nRockMat,x,s*.42,z,s*1.3,s*.75,s);
-  _nAdd(sc,_nMossGeo,_nMossMat,x-s*.16,s*.83,z-s*.1,s*.78,.16,s*.58);
-  obs.push([x,z,s*.7]);
+// Mossy stones with uneven low-poly shape and a green moss cap.
+const _v5rockGeo=new T.DodecahedronGeometry(1,1);
+const _v5rockMat=_v5mat(0x858b80);
+const _v5mossGeo=new T.SphereGeometry(.42,8,5);
+const _v5mossMat=_v5mat(0x527b43);
+const _v5rockN=_v5mobile?13:22;
+for(let i=0;i<_v5rockN;i++){
+  const a=_v5rand()*Math.PI*2,r=9+_v5rand()*47,x=Math.cos(a)*r,z=Math.sin(a)*r-7,s=.38+_v5rand()*.62;
+  if(Math.hypot(x,z+12)<12||Math.hypot(x,z)<7)continue;
+  const rock=new T.Mesh(_v5rockGeo,_v5rockMat);
+  rock.position.set(x,s*.42,z);rock.scale.set(s*1.3,s*.75,s);
+  rock.rotation.set((_v5rand()-.5)*.3,_v5rand()*6.28,(_v5rand()-.5)*.25);
+  rock.castShadow=true;rock.receiveShadow=true;sc.add(rock);
+  const moss=new T.Mesh(_v5mossGeo,_v5mossMat);
+  moss.position.set(x-s*.16,s*.80,z-s*.1);moss.scale.set(s*.78,.16,s*.58);
+  moss.rotation.y=_v5rand()*6.28;sc.add(moss);
+  obs.push([x,z,s*.65]);
 }
