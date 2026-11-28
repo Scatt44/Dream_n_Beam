@@ -27,3 +27,11 @@ PAPILDOMI GAMTOS FAILAI – V6:
 - Naujoje gamtos sistemoje nėra fetch/XHR/WebSocket, geolokacijos, kameros, mikrofono, kontaktų, SMS, skambučių ar kitų telefono valdymo API iškvietimų.
 - Service Worker talpina tik aiškiai nurodytus tos pačios svetainės žaidimo failus; cache versija atnaujinta į namas-secure-v4.
 - Tai statinė kodo patikra, ne formalus saugumo auditas.
+
+
+PAPILDOMAS VEIKĖJO MODELIS:
+- `assets/models/player/player.glb` yra vietinis statinis 3D resursas.
+- Įkėlimui naudojamas jau projekte esantis Three.js GLTFLoader.
+- GLB neturi vykdomo JavaScript kodo.
+- `js/player.js` nenaudoja telefono duomenų, jutiklių ar valdymo API.
+- Modelis įkeliamas tik iš tos pačios svetainės kelio `assets/models/player/player.glb`.

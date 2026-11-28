@@ -1,7 +1,7 @@
 // Saugus vietinių žaidimo failų talpinimas.
 // Kryžminės kilmės užklausos (pvz., CDN bibliotekos) nekaupiamos ir neperimamos.
 'use strict';
-const CACHE = 'namas-secure-v4';
+const CACHE = 'namas-secure-v5-character';
 const CORE = [
   './', 'index.html', 'css/style.css', 'manifest.json', 'js/boot.js',
   'js/core.js', 'js/world.js', 'js/nature.js', 'js/house.js', 'js/player.js', 'js/input.js',
@@ -11,7 +11,8 @@ const CORE = [
   'assets/models/nature/birch.glb', 'assets/models/nature/grass-clump.glb',
   'assets/models/nature/flowers.glb', 'assets/models/nature/berry-bush.glb',
   'assets/models/nature/mossy-rock.glb', 'assets/models/nature/mushroom.glb',
-  'assets/models/nature/stump.glb'
+  'assets/models/nature/stump.glb',
+  'assets/models/player/player.glb'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));

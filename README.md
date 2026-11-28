@@ -44,3 +44,10 @@ Jei pakeitimai telefone neatsinaujina, uždaryk žaidimą ir perkrauk puslapį; 
 - `natureUpdate()` animuoja žolę ir medžių lapiją.
 - `sw.js` naudoja naują `namas-secure-v4` talpyklą ir įtraukia naujus vietinius modelius.
 - Veikėjo, valdymo, statybų ir automobilio logika nepakeista.
+
+
+## Custom Character V1
+- `assets/models/player/player.glb` – atskiras detalus žmogaus 3D modelis.
+- `js/player.js` įkelia vietinį GLB ir išsaugo `ch`, `lL`, `lR`, `aL`, `aR` animacijos objektus.
+- `main.js`, `input.js`, `build.js`, `vehicle.js`, `world.js`, `nature.js` ir `models.js` nekeičiami.
+- `sw.js` talpyklos versija atnaujinta, kad telefonas neberodytų seno veikėjo.

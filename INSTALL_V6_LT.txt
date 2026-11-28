@@ -29,3 +29,48 @@ PATIKROS RIBOS:
 - Patikrinta, kad visi 9 GLB failai atsidaro kaip 3D scenos ir turi geometriją.
 - Patikrinta, kad Service Worker nurodyti visi reikalingi failai.
 - Šioje aplinkoje nepavyko atlikti realaus WebGL bandymo telefone ar pilno naršyklės bandymo. Todėl po įkėlimo reikalingas praktinis patikrinimas telefone.
+
+
+VEIKĖJO 3D MODELIO ATNAUJINIMAS (CUSTOM CHARACTER V1)
+
+Šiame atnaujinime pridėtas atskiras 3D žmogaus modelis, o ne senosios kaladėlių figūros:
+- `assets/models/player/player.glb` – žmogaus modelis su įterpta languotų marškinių tekstūra.
+- `js/player.js` – įkelia modelį ir išsaugo animacijos pivotus.
+- `sw.js` – pakeista talpyklos versija į `namas-secure-v5-character` ir įtrauktas naujas GLB.
+
+DIEGIMAS:
+1. Išsisaugok dabartinį GitHub projekto ZIP kaip atsarginę kopiją.
+2. Įkelk `js/player.js` į repozitorijos `js/` aplanką ir pakeisk seną failą.
+3. Sukurk `assets/models/player/` aplanką, jei jo nėra.
+4. Įkelk `player.glb` į `assets/models/player/`.
+5. Pakeisk `sw.js` nauju failu iš šio ZIP.
+6. Kitų failų keisti nereikia. `main.js`, `input.js`, `build.js`, `vehicle.js`, `world.js`, `nature.js` ir `models.js` palikti tokie patys.
+7. Commit changes.
+8. Atidaryk žaidimą Chrome ir perkrauk. Nauja Service Worker talpykla automatiškai pakeis seną `namas-` talpyklą.
+
+PATIKROS RIBOS:
+- Patikrinta `player.js` ir `sw.js` JavaScript sintaksė.
+- Patikrinta, kad GLB failas turi geometriją, medžiagas, įterptą tekstūrą ir reikalingus animacijos mazgus.
+- Šioje aplinkoje negalėjau paleisti tavo GitHub Pages projekto realiame telefone; galutinis judėjimo ir vizualus patikrinimas dar turi būti atliktas tavo naršyklėje.
+
+
+VEIKĖJO 3D MODELIO ATNAUJINIMAS (CUSTOM CHARACTER V1)
+
+Pridėtas atskiras žmogaus 3D modelis, nebe senosios kaladėlių figūros:
+- `assets/models/player/player.glb` – žmogaus modelis su įterpta languotų marškinių tekstūra.
+- `js/player.js` – įkelia modelį ir išsaugo animacijos pivotus.
+- `sw.js` – talpyklos versija atnaujinta į `namas-secure-v5-character` ir įtrauktas naujas GLB.
+
+DIEGIMAS:
+1. Išsisaugok dabartinį GitHub projektą kaip atsarginę kopiją.
+2. Įkelk `js/player.js` ir pakeisk seną failą.
+3. Sukurk `assets/models/player/` aplanką, jei jo nėra.
+4. Įkelk `player.glb` į `assets/models/player/`.
+5. Pakeisk `sw.js` nauju failu iš ZIP.
+6. Kitų failų keisti nereikia. `main.js`, `input.js`, `build.js`, `vehicle.js`, `world.js`, `nature.js` ir `models.js` palikti tokie patys.
+7. Commit changes ir perkrauk žaidimą Chrome. Nauja Service Worker talpykla pakeis seną `namas-` talpyklą.
+
+PATIKROS RIBOS:
+- Patikrinta `player.js` ir `sw.js` JavaScript sintaksė.
+- Patikrinta, kad GLB turi geometriją, medžiagas, įterptą tekstūrą ir animacijos mazgus.
+- Šioje aplinkoje neatliktas realus WebGL bandymas tavo telefone; galutinį veikimą reikia patikrinti GitHub Pages.
