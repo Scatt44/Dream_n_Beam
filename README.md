@@ -34,3 +34,13 @@ assets/models/landcruiser.glb – jei yra, pakeičia kaladėlių visureigį (žr
 - Telefonuose mažesnis žolės kiekis, šešėlių žemėlapis ir pikselių tankis; kompiuteryje daugiau aplinkos detalių.
 
 Jei pakeitimai telefone neatsinaujina, uždaryk žaidimą ir perkrauk puslapį; dėl PWA talpyklos gali reikėti išvalyti svetainės duomenis.
+
+
+## Nature V6 – Balanced Custom
+- `js/world.js` sukuria tekstūruotą, lygų žemės paviršių, sklypą ir taką.
+- `js/nature.js` įkelia individualius vietinius GLB modelius ir išdėsto gamtą.
+- `assets/models/nature/` turi pušį, ąžuolą, beržą, žolę, gėles, uogų krūmą, samanotą akmenį, grybą ir kelmą.
+- `InstancedMesh` grupuoja vienodus modelio elementus, kad sumažintų atskirų piešimo komandų kiekį.
+- `natureUpdate()` animuoja žolę ir medžių lapiją.
+- `sw.js` naudoja naują `namas-secure-v4` talpyklą ir įtraukia naujus vietinius modelius.
+- Veikėjo, valdymo, statybų ir automobilio logika nepakeista.

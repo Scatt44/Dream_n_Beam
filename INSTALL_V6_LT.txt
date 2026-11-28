@@ -1,0 +1,31 @@
+BUILD CRUISER NATURE V6 – DIEGIMO ATMINTINĖ
+
+SVARBU: prieš keisdamas projektą išsisaugok dabartinį GitHub ZIP kaip atsarginę kopiją.
+
+ŠIAME ATNAUJINIME:
+- Nauji vietiniai 3D modeliai assets/models/nature/
+- Naujas js/nature.js
+- Atnaujintas js/world.js (žemė, sklypas ir takas)
+- Atnaujinti index.html, js/main.js, js/vehicle.js, js/boot.js ir sw.js
+- Veikėjo, valdymo, statybų, namo, automobilio bazinio modelio ir saugumo logika išsaugota.
+- js/vehicle.js pakeistas tik vienas susidūrimo kraštinis atvejis: jei objektas liečia automobilio centrą, nebesusidaro NaN koordinatės.
+
+DIEGIMAS:
+1. Atsisiųsk ZIP ir išarchyvuok.
+2. GitHub repozitorijoje išsisaugok dabartinę versiją.
+3. Įkelk atnaujintus failus iš išarchyvuoto aplanko į repozitorijos šakninį aplanką, išlaikydamas aplankų struktūrą.
+4. Kai GitHub paklaus dėl tų pačių failų, pasirink pakeisti (replace) senus.
+5. Patikrink, kad assets/models/nature/ aplanke būtų visi 9 GLB modeliai.
+6. Commit changes.
+7. Atidaryk žaidimą ir perkrauk puslapį. Nauja Service Worker talpykla vadinasi namas-secure-v4.
+
+JEI KAŽKAS NEVEIKIA:
+- Grąžink išsaugotą ankstesnę versiją.
+- Patikrink GitHub Pages, kad nauji GLB failai būtų tiksliai nurodytuose keliuose.
+- Atidaryk puslapį Chrome naršyklėje, o ne failų peržiūros programoje.
+
+PATIKROS RIBOS:
+- Patikrinta JavaScript sintaksė su Node.js.
+- Patikrinta, kad visi 9 GLB failai atsidaro kaip 3D scenos ir turi geometriją.
+- Patikrinta, kad Service Worker nurodyti visi reikalingi failai.
+- Šioje aplinkoje nepavyko atlikti realaus WebGL bandymo telefone ar pilno naršyklės bandymo. Todėl po įkėlimo reikalingas praktinis patikrinimas telefone.

@@ -19,3 +19,11 @@ Tačiau naršyklė vis tiek susisiekia su CDN parsisiųsti bibliotekas; CDN mato
 Todėl ši versija dar nėra visiškai be išorinių JavaScript bibliotekų. Norint visiškai pašalinti CDN, į libs/ reikia įdėti oficialius, versiją atitinkančius three.min.js ir GLTFLoader.js failus, tada pašalinti CDN atsarginius URL iš js/boot.js ir atitinkamus domenus iš CSP.
 
 Tai statinė kodo patikra, ne formalus saugumo auditas ar garantija, kad nėra visų galimų pažeidžiamumų.
+
+
+PAPILDOMI GAMTOS FAILAI – V6:
+- Nauji 3D modeliai laikomi vietiniame assets/models/nature/ aplanke.
+- js/nature.js įkelia juos per jau projekte esantį vietinį GLTFLoader.
+- Naujoje gamtos sistemoje nėra fetch/XHR/WebSocket, geolokacijos, kameros, mikrofono, kontaktų, SMS, skambučių ar kitų telefono valdymo API iškvietimų.
+- Service Worker talpina tik aiškiai nurodytus tos pačios svetainės žaidimo failus; cache versija atnaujinta į namas-secure-v4.
+- Tai statinė kodo patikra, ne formalus saugumo auditas.
