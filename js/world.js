@@ -107,20 +107,20 @@ for(let i=0;i<treeN*4 && treeCollisions.length<treeN;i++){
   const p={x,y:0,z,ry};
   if(type<.53){
     pineTrunks.push(p);
-    pineLow.push({...p,y:1.85*s});
-    pineMid.push({...p,y:2.65*s});
-    pineTop.push({...p,y:3.35*s});
+    pineLow.push({...p,y:0});
+    pineMid.push({...p,y:0});
+    pineTop.push({...p,y:0});
   }else if(type<.82){
     broadTrunks.push(p);
     for(let k=0;k<4;k++){
       const ang=k*Math.PI/2+rnd()*.5;
-      broadLeaves.push({x:x+Math.cos(ang)*.48*s,y:(2.55+rnd()*.7)*s,z:z+Math.sin(ang)*.48*s,ry:rnd()*6.28,rz:(rnd()-.5)*.3});
+      broadLeaves.push({x:x+Math.cos(ang)*.48*s,y:0,z:z+Math.sin(ang)*.48*s,ry:rnd()*6.28,rz:(rnd()-.5)*.3});
     }
   }else{
     birchTrunks.push(p);
     for(let k=0;k<4;k++){
       const ang=k*Math.PI/2+rnd()*.5;
-      birchLeaves.push({x:x+Math.cos(ang)*.42*s,y:(2.8+rnd()*.55)*s,z:z+Math.sin(ang)*.42*s,ry:rnd()*6.28});
+      birchLeaves.push({x:x+Math.cos(ang)*.42*s,y:0,z:z+Math.sin(ang)*.42*s,ry:rnd()*6.28});
     }
   }
   treeCollisions.push([x,z,1.05*s]);
