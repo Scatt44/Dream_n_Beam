@@ -1,8 +1,43 @@
-// Internetas yra -> visada imamos naujausi failai (tobulinimas veikia iškart). Nėra -> naudojama kopija iš telefono.
-// Išorinės bibliotekos ir modeliai išsisaugo po pirmo atidarymo.
-const C='namas-v2',CORE=["./", "index.html", "css/style.css", "manifest.json", "js/core.js", "js/world.js", "js/house.js", "js/player.js", "js/input.js", "js/build.js", "js/vehicle.js", "js/models.js", "js/environment.js", "js/shadows.js", "js/main.js"];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)));self.skipWaiting()});
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const same=new URL(r.url).origin===location.origin;
- const net=()=>fetch(r).then(res=>{if(res.ok||res.type==='opaque'){const c=res.clone();caches.open(C).then(x=>x.put(r,c))}return res});
- e.respondWith(same?net().catch(()=>caches.match(r)):caches.match(r).then(h=>h||net()))});
+// Saugus vietinių žaidimo failų talpinimas.
+// Kryžminės kilmės užklausos (pvz., CDN bibliotekos) nekaupiamos ir neperimamos.
+'use strict';
+const CACHE = 'namas-secure-v3';
+const CORE = [
+  './', 'index.html', 'css/style.css', 'manifest.json', 'js/boot.js',
+  'js/core.js', 'js/world.js', 'js/house.js', 'js/player.js', 'js/input.js',
+  'js/build.js', 'js/vehicle.js', 'js/models.js', 'js/environment.js',
+  'js/shadows.js', 'js/main.js', 'icons/icon-192.png', 'icons/icon-512.png'
+];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
+  self.skipWaiting();
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys
+        .filter(key => key.startsWith('namas-') && key !== CACHE)
+        .map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  // Neperimame jokių kitų domenų užklausų.
+  if (url.origin !== self.location.origin) return;
+  event.respondWith(
+    fetch(request).then(response => {
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then(cache => cache.put(request, copy));
+      }
+      return response;
+    }).catch(() => caches.match(request).then(cached =>
+      cached || new Response('Failas nerastas neprisijungus', {
+        status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8'}
+      })
+    ))
+  );
+});

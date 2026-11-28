@@ -1,0 +1,21 @@
+SAUGUMO PASTABOS – Mano namas 3D
+
+Atlikta statinio projekto kodo peržiūra ir įdėti papildomi apribojimai:
+- žaidimo kodas nenaudoja kontaktų, SMS, skambučių, nuotraukų, GPS, mikrofono ar kameros API;
+- žaidimo JS failuose nerasta fetch/XHR/WebSocket/sendBeacon ar slapukų / localStorage duomenų siuntimo logikos;
+- Content-Security-Policy riboja jungtis (connect-src) iki to paties domeno, draudžia objektus ir neleidžia formų siuntimo į kitus domenus;
+- Service Worker talpina tik tos pačios kilmės failus ir neperima kitų domenų užklausų;
+- senų Service Worker cache ištrynimas apribotas tik cache vardais, prasidedančiais „namas-“.
+
+SVARBUS LIKĘS APRIBOJIMAS:
+Šiame projekte libs/ aplankas neturi three.min.js ir GLTFLoader.js failų.
+Kad žaidimas veiktų, js/boot.js laikinai atsisiunčia šias dvi bibliotekas iš:
+1) cdnjs.cloudflare.com (Three.js r128)
+2) cdn.jsdelivr.net (GLTFLoader, Three.js 0.128.0)
+
+CSP leidžia JavaScript tik iš šių dviejų CDN ir paties projekto domeno.
+connect-src 'self' blokuoja žaidimo kodo XHR/fetch/WebSocket ryšius į kitus domenus.
+Tačiau naršyklė vis tiek susisiekia su CDN parsisiųsti bibliotekas; CDN mato įprastus HTTP užklausos metaduomenis (pvz., IP adresą ir naršyklės informaciją).
+Todėl ši versija dar nėra visiškai be išorinių JavaScript bibliotekų. Norint visiškai pašalinti CDN, į libs/ reikia įdėti oficialius, versiją atitinkančius three.min.js ir GLTFLoader.js failus, tada pašalinti CDN atsarginius URL iš js/boot.js ir atitinkamus domenus iš CSP.
+
+Tai statinė kodo patikra, ne formalus saugumo auditas ar garantija, kad nėra visų galimų pažeidžiamumų.
