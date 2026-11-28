@@ -1,22 +1,101 @@
 <!DOCTYPE html>
-<html lang="lt"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="referrer" content="no-referrer">
-<title>Mano namas 3D</title>
-<meta name="theme-color" content="#1e2a22"><link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/style.css"></head><body>
-<div class="ui" id="top"><div id="hint">Vaikščiok: lazdelė (arba WASD). Kamerą sukiok pirštu. Spausk „Statyti“.</div><div id="pbw"><span id="pl"></span><i><div id="pb"></div></i></div></div>
-<div class="ui" id="joy"><div id="kn"></div></div>
-<button class="ui" id="bb">🔨 Statyti</button>
-<button class="ui" id="ev" hidden>🚙 Įlipti</button>
-<button class="ui" id="cc" hidden>🎨 Spalva</button><button class="ui" id="dn">🌙</button><div class="ui" id="toast"></div>
-<div class="ui" id="pn" hidden>
-<div class="h"><b id="pt">Statybos</b><button id="x">✕</button></div>
-<div id="chips"></div><p id="pd"></p>
-<div class="l">Medžiaga</div><div class="row" id="mm"></div>
-<div class="l">Įrankis</div><div class="row" id="tt"></div>
-<button id="go">Pradėti statyti</button></div>
-<script src="js/boot.js" defer></script>
-</body></html>
+<html lang="lt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mano namas 3D</title>
+  <meta name="theme-color" content="#1e2a22">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="ui" id="top">
+    <div id="hint">Vaikščiok: lazdelė (arba WASD). Kamerą sukiok pirštu. Spausk „Statyti“.</div>
+    <div id="pbw"><span id="pl"></span><i><div id="pb"></div></i></div>
+  </div>
+  <div class="ui" id="joy"><div id="kn"></div></div>
+  <button class="ui" id="bb">🔨 Statyti</button>
+  <button class="ui" id="ev" hidden>🚙 Įlipti</button>
+  <button class="ui" id="cc" hidden>🎨 Spalva</button>
+  <button class="ui" id="dn">🌙</button>
+  <div class="ui" id="toast"></div>
+  <div class="ui" id="pn" hidden>
+    <div class="h"><b id="pt">Statybos</b><button id="x">✕</button></div>
+    <div id="chips"></div><p id="pd"></p>
+    <div class="l">Medžiaga</div><div class="row" id="mm"></div>
+    <div class="l">Įrankis</div><div class="row" id="tt"></div>
+    <button id="go">Pradėti statyti</button>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const GAME = [
+      'js/core.js',
+      'js/world.js',
+      'js/house.js',
+      'js/player.js',
+      'js/input.js',
+      'js/build.js',
+      'js/vehicle.js',
+      'js/models.js',
+      'js/environment.js',
+      'js/shadows.js',
+      'js/main.js'
+    ];
+
+    function showError(message) {
+      const hint = document.getElementById('hint');
+      if (hint) hint.textContent = message;
+      console.error(message);
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.async = false;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Nepavyko įkelti: ' + src));
+        document.head.appendChild(script);
+      });
+    }
+
+    async function startGame() {
+      try {
+        // Naudojamos tik vietinės, GitHub Pages projekte esančios bibliotekos.
+        await loadScript('./libs/three.min.js');
+        if (typeof THREE === 'undefined') {
+          throw new Error('three.min.js įkeltas, bet THREE objektas nerastas.');
+        }
+
+        await loadScript('./libs/GLTFLoader.js');
+        if (!THREE.GLTFLoader) {
+          throw new Error('GLTFLoader.js įkeltas, bet THREE.GLTFLoader nerastas.');
+        }
+
+        for (const file of GAME) {
+          await loadScript('./' + file);
+        }
+      } catch (error) {
+        console.error(error);
+        showError('Žaidimo paleidimo klaida: ' + error.message);
+      }
+    }
+
+    startGame();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(error => {
+          console.warn('Service Worker neužregistruotas:', error);
+        });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>
