@@ -1,0 +1,20 @@
+// ciklas
+let tmr=0,wt=0;const clk=new T.Clock();
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05);tmr+=dt;
+ let moving=false,sp=0;
+ if(inCar)drive(dt);else if(bld){const k=bld.k,a=P[k],o=a[Math.min(Math.floor(bld.p*a.length),a.length-1)],at=o.userData.at.clone(),dx=at.x-ch.position.x,dz=at.z-ch.position.z,d=Math.hypot(dx,dz);
+  if(d>.4){ch.position.x+=dx/d*6*dt;ch.position.z+=dz/d*6*dt;ch.rotation.y=Math.atan2(dx,dz);moving=true;sp=1}
+  else{const wp=new T.Vector3();o.getWorldPosition(wp);ch.rotation.y=Math.atan2(wp.x-ch.position.x,wp.z-ch.position.z);bld.p=Math.min(1,bld.p+dt/S[k].dur);prog(k,bld.p);
+   aR.rotation.x=-1.6+Math.sin(tmr*12)*.7;$('pb').style.width=bld.p*100+'%'}
+  if(bld.p>=1){done[k]=true;toast(k==3?'Namas baigtas! Dabar pastatyk tvorą ir taką.':'✅ '+S[k].n+' baigta!');if(done.every(Boolean)&&done.length==6)toast('Sveikinu! Viskas pastatyta 🎉',5000);bld=null;$('pbw').style.display='none';sel=S.findIndex((s,i)=>!done[i]&&!lock(i));sm=st=-1;aR.rotation.x=0}
+ }else{
+  let ix=jx+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iy=jy+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+  const l=Math.hypot(ix,iy);if(l>.1){if(l>1){ix/=l;iy/=l}
+   const mx=Math.cos(yaw)*ix+Math.sin(yaw)*iy,mz=-Math.sin(yaw)*ix+Math.cos(yaw)*iy;
+   ch.position.x=cl(ch.position.x+mx*6*dt,-70,70);ch.position.z=cl(ch.position.z+mz*6*dt,-70,70);ch.rotation.y=Math.atan2(mx,mz);moving=true;sp=Math.min(1,l);
+   for(const[x,z,r]of obs){const ax=ch.position.x-x,az=ch.position.z-z,q=Math.hypot(ax,az),m=r+.45;if(q<m){ch.position.x=x+ax/q*m;ch.position.z=z+az/q*m}}
+   if(done[1]){const px=ch.position.x,pz=ch.position.z+12;if(Math.abs(px)<4.6&&Math.abs(pz)<3.6){const ex=4.6-Math.abs(px),ez=3.6-Math.abs(pz);if(ex<ez)ch.position.x=Math.sign(px||1)*4.6;else ch.position.z=-12+Math.sign(pz||1)*3.6}}}
+  aR.rotation.x*=.8}
+ if(moving){wt+=dt*10*sp;lL.rotation.x=Math.sin(wt)*.7;lR.rotation.x=-Math.sin(wt)*.7;aL.rotation.x=-Math.sin(wt)*.6;if(!bld)aR.rotation.x=Math.sin(wt)*.6}else{lL.rotation.x*=.8;lR.rotation.x*=.8;aL.rotation.x*=.8}
+ const tp=inCar?car.position:ch.position,dd=inCar?dist*1.5:dist;evUpd();envUpd(dt);cam.position.set(tp.x+Math.sin(yaw)*Math.cos(pit)*dd,1.5+Math.sin(pit)*dd,tp.z+Math.cos(yaw)*Math.cos(pit)*dd);
+ cam.lookAt(tp.x,1.2,tp.z);shadowFollow();R.render(sc,cam)})();

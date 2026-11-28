@@ -1,0 +1,28 @@
+# Mano namas 3D
+
+3D žaidimas naršyklėje (Three.js): vaikščiok, statyk namą, tvorą, taką, važiuok visureigiu.
+
+## Paleidimas
+Reikia vietinio serverio (kitaip neveiks service worker):
+    cd mano-namas && python3 -m http.server 8000
+Atidaryk http://localhost:8000
+
+## Publikavimas nemokamai
+- GitHub Pages: įkelk aplanko turinį į repozitoriją, Settings → Pages.
+- Netlify Drop (app.netlify.com/drop): nutempk aplanką, gauni nuorodą.
+Telefone atidaryk nuorodą ir pasirink „Pridėti prie pradžios ekrano“ – veiks kaip programėlė, ir be interneto.
+
+## Struktūra
+- index.html, css/style.css – puslapis ir sąsaja
+- js/core.js – scena, kamera, šviesa · world.js – pasaulis · house.js – namo dalys
+- js/player.js, input.js – žmogeliukas ir valdymas · build.js – statybų logika
+- js/vehicle.js – visureigis · environment.js – garsas, dulkės, diena/naktis · shadows.js – šešėliai
+- assets/models, textures, sounds – čia dėk savo failus (kol kas tušti)
+- sw.js, manifest.json, icons – programėlės (PWA) dalis
+
+## Naudojimas telefone (GitHub Pages)
+Žr. instrukciją pokalbyje: įkelk failus į GitHub, įjunk Pages, atidaryk nuorodą ir pridėk prie pradžios ekrano.
+Pakeistus failus keli per github.com – telefonas, turėdamas internetą, pats gauna naujausią versiją.
+
+## Modeliai
+assets/models/landcruiser.glb – jei yra, pakeičia kaladėlių visureigį (žr. js/models.js).

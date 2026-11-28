@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="lt"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mano namas 3D</title>
+<meta name="theme-color" content="#1e2a22"><link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css"></head><body>
+<div class="ui" id="top"><div id="hint">Vaikščiok: lazdelė (arba WASD). Kamerą sukiok pirštu. Spausk „Statyti“.</div><div id="pbw"><span id="pl"></span><i><div id="pb"></div></i></div></div>
+<div class="ui" id="joy"><div id="kn"></div></div>
+<button class="ui" id="bb">🔨 Statyti</button>
+<button class="ui" id="ev" hidden>🚙 Įlipti</button>
+<button class="ui" id="cc" hidden>🎨 Spalva</button><button class="ui" id="dn">🌙</button><div class="ui" id="toast"></div>
+<div class="ui" id="pn" hidden>
+<div class="h"><b id="pt">Statybos</b><button id="x">✕</button></div>
+<div id="chips"></div><p id="pd"></p>
+<div class="l">Medžiaga</div><div class="row" id="mm"></div>
+<div class="l">Įrankis</div><div class="row" id="tt"></div>
+<button id="go">Pradėti statyti</button></div>
+<script>
+// Krovimo tvarka: 3D biblioteka (vietinė libs/ arba internetas) -> .glb krovyklė -> žaidimo failai
+const GAME=["js/core.js", "js/world.js", "js/house.js", "js/player.js", "js/input.js", "js/build.js", "js/vehicle.js", "js/models.js", "js/environment.js", "js/shadows.js", "js/main.js"];
+const load=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.async=false;s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.appendChild(s)});
+const first=async a=>{for(const u of a){try{await load(u);return true}catch(e){}}return false};
+(async()=>{
+ await first(['libs/three.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js']);
+ await first(['libs/GLTFLoader.js','https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js']);
+ for(const f of GAME)await load(f);
+})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body></html>
