@@ -26,3 +26,11 @@ Pakeistus failus keli per github.com – telefonas, turėdamas internetą, pats 
 
 ## Modeliai
 assets/models/landcruiser.glb – jei yra, pakeičia kaladėlių visureigį (žr. js/models.js).
+
+## Grafikos atnaujinimas (2026-11)
+- `js/world.js`: tekstūruota žemė, žvyrinis kiemas ir takas, instanced žolė, medžiai, krūmai ir akmenys.
+- `js/core.js`: MeshStandardMaterial, ACES tonų atvaizdavimas, sRGB spalvos, geresnis apšvietimas ir adaptyvus pikselių tankis.
+- `js/shadows.js`: minkšti dinaminiai šešėliai aplink žaidėją.
+- Telefonuose mažesnis žolės kiekis, šešėlių žemėlapis ir pikselių tankis; kompiuteryje daugiau aplinkos detalių.
+
+Jei pakeitimai telefone neatsinaujina, uždaryk žaidimą ir perkrauk puslapį; dėl PWA talpyklos gali reikėti išvalyti svetainės duomenis.
