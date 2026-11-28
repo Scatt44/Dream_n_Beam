@@ -19,7 +19,7 @@ function drive(dt){
  spd+=th*(th*spd<0?30:12)*dt;if(Math.abs(th)<.1)spd*=1-Math.min(1,1.2*dt);spd=cl(spd,-8,24);
  hd2-=sr*1.7*cl(spd/6,-1,1)*dt;
  car.position.x=cl(car.position.x+Math.sin(hd2)*spd*dt,-70,70);car.position.z=cl(car.position.z+Math.cos(hd2)*spd*dt,-70,70);
- for(const o of obs){if(o===carOb)continue;const ax=car.position.x-o[0],az=car.position.z-o[1],q=Math.hypot(ax,az),m=o[2]+1.6;if(q<m){car.position.x=o[0]+ax/q*m;car.position.z=o[1]+az/q*m;spd*=.9}}
+ for(const o of obs){if(o===carOb)continue;const ax=car.position.x-o[0],az=car.position.z-o[1],q=Math.hypot(ax,az),m=o[2]+1.6;if(q<m){const nx=q>.001?ax/q:Math.sin(hd2),nz=q>.001?az/q:Math.cos(hd2);car.position.x=o[0]+nx*m;car.position.z=o[1]+nz*m;spd*=.9}}
  if(done[1]){const px=car.position.x,pz=car.position.z+12,ex=6-Math.abs(px),ez=5-Math.abs(pz);if(ex>0&&ez>0){spd*=.8;if(ex<ez)car.position.x=Math.sign(px||1)*6;else car.position.z=-12+Math.sign(pz||1)*5}}
  carOb[0]=car.position.x;carOb[1]=car.position.z;car.rotation.y=hd2;
  for(const[s,r,f]of wh){r.rotation.x+=spd*dt/.42;if(f)s.rotation.y=-sr*.4}

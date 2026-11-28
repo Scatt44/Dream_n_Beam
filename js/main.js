@@ -12,9 +12,9 @@ let tmr=0,wt=0;const clk=new T.Clock();
   const l=Math.hypot(ix,iy);if(l>.1){if(l>1){ix/=l;iy/=l}
    const mx=Math.cos(yaw)*ix+Math.sin(yaw)*iy,mz=-Math.sin(yaw)*ix+Math.cos(yaw)*iy;
    ch.position.x=cl(ch.position.x+mx*6*dt,-70,70);ch.position.z=cl(ch.position.z+mz*6*dt,-70,70);ch.rotation.y=Math.atan2(mx,mz);moving=true;sp=Math.min(1,l);
-   for(const[x,z,r]of obs){const ax=ch.position.x-x,az=ch.position.z-z,q=Math.hypot(ax,az),m=r+.45;if(q<m){ch.position.x=x+ax/q*m;ch.position.z=z+az/q*m}}
+   for(const[x,z,r]of obs){const ax=ch.position.x-x,az=ch.position.z-z,q=Math.hypot(ax,az),m=r+.45;if(q<m){const nx=q>.001?ax/q:Math.sin(ch.rotation.y),nz=q>.001?az/q:Math.cos(ch.rotation.y);ch.position.x=x+nx*m;ch.position.z=z+nz*m}}
    if(done[1]){const px=ch.position.x,pz=ch.position.z+12;if(Math.abs(px)<4.6&&Math.abs(pz)<3.6){const ex=4.6-Math.abs(px),ez=3.6-Math.abs(pz);if(ex<ez)ch.position.x=Math.sign(px||1)*4.6;else ch.position.z=-12+Math.sign(pz||1)*3.6}}}
   aR.rotation.x*=.8}
  if(moving){wt+=dt*10*sp;lL.rotation.x=Math.sin(wt)*.7;lR.rotation.x=-Math.sin(wt)*.7;aL.rotation.x=-Math.sin(wt)*.6;if(!bld)aR.rotation.x=Math.sin(wt)*.6}else{lL.rotation.x*=.8;lR.rotation.x*=.8;aL.rotation.x*=.8}
- const tp=inCar?car.position:ch.position,dd=inCar?dist*1.5:dist;evUpd();envUpd(dt);cam.position.set(tp.x+Math.sin(yaw)*Math.cos(pit)*dd,1.5+Math.sin(pit)*dd,tp.z+Math.cos(yaw)*Math.cos(pit)*dd);
+ const tp=inCar?car.position:ch.position,dd=inCar?dist*1.5:dist;evUpd();envUpd(dt);natureUpdate(dt,tmr);cam.position.set(tp.x+Math.sin(yaw)*Math.cos(pit)*dd,1.5+Math.sin(pit)*dd,tp.z+Math.cos(yaw)*Math.cos(pit)*dd);
  cam.lookAt(tp.x,1.2,tp.z);shadowFollow();R.render(sc,cam)})();

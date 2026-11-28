@@ -3,7 +3,7 @@
 // Kol libs/ failai neįdėti, naudojami tik du aiškiai nurodyti CDN šaltiniai.
 'use strict';
 const GAME_FILES = [
-  'js/core.js', 'js/world.js', 'js/house.js', 'js/player.js',
+  'js/core.js', 'js/world.js', 'js/nature.js', 'js/house.js', 'js/player.js',
   'js/input.js', 'js/build.js', 'js/vehicle.js', 'js/models.js',
   'js/environment.js', 'js/shadows.js', 'js/main.js'
 ];
