@@ -22,10 +22,14 @@ const _pV8mat = new T.MeshStandardMaterial({
 function _pV8attach(name, geometry) {
   // COLOR_0 ateina kaip RGBA – paverčiam į RGB float, kad veiktų visose three versijose.
   const c = geometry.getAttribute("color");
-  if (c && c.itemSize === 4) {
+  if (c) {
+    // r128 getX() grąžina neapdorotą reikšmę (0–255), todėl normalizuojam patys.
+    const arr = c.array;
+    const div = arr instanceof Uint8Array ? 255 : arr instanceof Uint16Array ? 65535 : 1;
     const rgb = new Float32Array(c.count * 3);
     for (let i = 0; i < c.count; i++) {
-      rgb[i * 3] = c.getX(i); rgb[i * 3 + 1] = c.getY(i); rgb[i * 3 + 2] = c.getZ(i);
+      const o = i * c.itemSize;
+      rgb[i * 3] = arr[o] / div; rgb[i * 3 + 1] = arr[o + 1] / div; rgb[i * 3 + 2] = arr[o + 2] / div;
     }
     geometry.setAttribute("color", new T.BufferAttribute(rgb, 3));
   }
