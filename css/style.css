@@ -24,8 +24,12 @@ button{font:inherit;color:inherit}
 #pd{margin:4px 0 8px;font-size:14px;opacity:.85}
 .l{font-size:13px;opacity:.7;margin-top:6px}
 #go{width:100%;margin-top:8px;padding:14px;font-size:16px;font-weight:700;border:0;border-radius:12px;background:var(--ok);color:#10200f}
-#houseEdit{position:fixed;right:12px;top:62px;z-index:8}
-#houseInside,#houseOutside{position:fixed;right:12px;top:108px;z-index:8}
+#houseEdit{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 128px);z-index:8}
+#houseInside,#houseOutside{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 180px);z-index:8}
+@media (max-height:700px){
+ #houseEdit{top:calc(env(safe-area-inset-top,0px) + 112px)}
+ #houseInside,#houseOutside{top:calc(env(safe-area-inset-top,0px) + 162px)}
+}
 #housePanel{position:fixed;right:12px;top:155px;z-index:20;width:min(310px,calc(100vw - 24px));max-height:65vh;overflow:auto;background:rgba(24,34,29,.96);color:#fff;padding:14px;border-radius:14px;box-shadow:0 8px 30px #0008}
 #housePanel select,#housePanel button{width:100%;margin:5px 0;padding:9px;border-radius:8px}
 #housePanel label{display:flex;align-items:center;justify-content:space-between;margin:7px 0;font-size:14px}
