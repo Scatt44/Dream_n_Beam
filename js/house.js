@@ -43,9 +43,11 @@ function houseWindow(parent,x,y,z,side){
   houseBox(g,wide-2*frame,.055,.06,fc,-wide/2+frame,high/2-.5*high, -.025);
  }
  if(side)g.rotation.y=Math.PI/2;
+ // Langai yra namo konstrukcijos dalis: rodomi iš karto, kai namas
+ // atvaizduojamas. Anksčiau jie buvo valdomi atskiro progreso masyvo,
+ // todėl po namo perstatymo galėjo likti paslėpti.
  g.userData.s=g.scale.clone();
  g.visible=true;
- P[2].push(g);
 }
 function houseDoor(){
  const g=houseParts.doors;
@@ -133,9 +135,6 @@ function houseBuild(){
  rowSegments([[0,doorOpening]],y,windowBottom);
  // Langų ir durų zona: visos trys angos atskirtos nuo sienos.
  rowSegments([[leftWin,winW],[0,doorOpening],[rightWin,winW]],windowBottom,Math.min(windowTop,doorTop));
- // Langų angos užpildomos sienos segmentais: stiklas ir rėmai nerodomi.
- wallSegment(houseParts.walls,winW,windowTop-windowBottom,.25,leftWin,windowBottom,frontZ);
- wallSegment(houseParts.walls,winW,windowTop-windowBottom,.25,rightWin,windowBottom,frontZ);
  // Virš durų, bet žemiau langų viršaus – siaura sąrama tik virš durų.
  if(doorTop<windowTop)
   wallSegment(houseParts.walls,doorOpening,windowTop-doorTop,.25,0,doorTop,frontZ);
@@ -149,9 +148,14 @@ function houseBuild(){
  for(const x of [-w/2+.12,w/2-.12])for(const z of [-d/2+.12,d/2-.12]){
   const post=houseBox(houseParts.walls,.22,wallH+.12,.22,trim,x,y-.02,z);add(1,houseParts.walls,post);
  }
- // Doors are visible; window openings remain covered by the wall geometry.
- // Langai sąmoningai nerodomi žaidimo vaizde.
+ // Doors and windows
  houseDoor();
+ houseWindow(houseParts.windows,-w*.30,1.85,frontZ+.15,false);
+ houseWindow(houseParts.windows,w*.30,1.85,frontZ+.15,false);
+ houseWindow(houseParts.windows,0,1.85,backZ-.15,false);
+ // side windows are rotated to face outward
+ houseWindow(houseParts.windows,-w/2-.15,1.85,0,true);
+ houseWindow(houseParts.windows,w/2+.15,1.85,0,true);
  // Stogas kuriamas kaip dvi vientisos keturkampės plokštumos su storiu.
  // Visų viršūnių koordinatės aprašomos tiesiogiai namo vietinėje sistemoje,
  // todėl šlaitai tiksliai susitinka kraige ir nesiremia į neteisingas sukimosi ašis.
@@ -203,24 +207,14 @@ function houseBuild(){
   ]);
   // Kraigo dangtelis uždengia siūlę per visą namo ilgį.
   houseBox(roof,w+.86,.13,.22,rc,0,ridgeY-.06,0);
-  // Šoninių sienų frontonai užpildo tarpus tarp sienų viršaus ir stogo.
-  // Trikampiai dedami tik ant kairiojo ir dešiniojo namo šonų,
-  // todėl priekyje ir gale neatsiranda kyšančių trikampių.
-  function addSideGable(x){
-   const xa=x-.126, xb=x+.126;
-   const A=[xa,eaveY,-halfD], B=[xa,eaveY,halfD], C=[xa,ridgeY,0];
-   const D=[xb,eaveY,-halfD], E=[xb,eaveY,halfD], F=[xb,ridgeY,0];
-   const verts=[];
-   const tri=(a,b,c)=>verts.push(...a,...b,...c);
-   // Išoriniai ir vidiniai trikampio paviršiai.
-   tri(A,B,C); tri(D,F,E);
-   // Trikampio storio šonai.
-   tri(A,D,E); tri(A,E,B);
-   tri(B,E,F); tri(B,F,C);
-   tri(C,F,D); tri(C,D,A);
+  // Frontonai užpildo trikampius po šlaitais.
+  function addGable(z){
    const geo=new T.BufferGeometry();
-   geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
-   geo.computeVertexNormals();
+   const verts=new Float32Array([
+    -w/2,eaveY,z, w/2,eaveY,z, 0,ridgeY,z
+   ]);
+   geo.setAttribute('position',new T.BufferAttribute(verts,3));
+   geo.setIndex([0,1,2]);geo.computeVertexNormals();
    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({
     color:wall,roughness:.86,side:T.DoubleSide
    }));
@@ -228,9 +222,8 @@ function houseBuild(){
    houseParts.walls.add(mesh);
    mesh.userData.s=mesh.scale.clone();mesh.visible=false;P[1].push(mesh);
   }
-  addSideGable(-w/2);
-  addSideGable(w/2);
-
+  addGable(frontZ+.133);
+  addGable(backZ-.133);
  }
  // Kaminas sąmoningai nebekuriamas automatiškai: jo fiksuota vieta
  // ankstesnėje geometrijoje kirsdavosi su stogo šlaitu.
@@ -263,6 +256,8 @@ function prog(k,p){
 }
 function houseRefresh(){
  houseBuild();
+ houseParts.windows.visible=true;
+ houseParts.windows.children.forEach(o=>{o.visible=true;});
  for(let k=0;k<P.length;k++)if(done&&done[k])prog(k,1);
  if(houseInside){
   houseParts.roof.visible=false;
@@ -297,6 +292,8 @@ function houseUI(){
 }
 function houseChange(key,value){houseCfg[key]=value;houseRefresh();}
 houseBuild();
+houseParts.windows.visible=true;
+houseParts.windows.children.forEach(o=>{o.visible=true;});
 
 // Redaktoriaus valdikliai
 $('houseEdit').onclick=()=>{$('housePanel').hidden=false;houseUI();};
