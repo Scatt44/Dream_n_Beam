@@ -1,0 +1,19 @@
+V20 – NAUJI STATYBŲ ETAPAI: LYGINIMAS, POLIAI, PAMATAS
+Etapai dabar 8: Lyginimas, Poliai, Pamatas, Sienos, Langai, Stogas, Tvora, Trinkelės.
+1. Lyginimas: matavimo kuoliukai su virvele rodo namo vietą. Statytojas su grėbliu eina eilėmis, pašalina kauburius ir akmenis, o žemė po juo išsilygina (tikras reljefo lyginimas).
+2. Poliai: statytojas su grąžtu prie kiekvieno perimetro taško išgręžia duobę, tada įleidžiamas betoninis polius su armatūros galais.
+3. Pamatas: aplink polius sumontuojamas medinis klojinys, veikia betono maišyklė, statytojas pila betoną, plokštė kyla ir sukietėja (tamsi -> šviesi). Pabaigoje klojinys nuimamas.
+4. Naujas failas js/site.js; house.js, build.js, main.js pritaikyti naujiems etapų numeriams (sienos dabar 4-tas etapas).
+5. Pataisyta: namo susidūrimas dabar seka namo vietą ir dydį (anksčiau buvo pririštas prie pradinės vietos).
+6. Service Worker cache atnaujintas į v25.
+
+V20b – LOW-POLY ŽEMĖ IR ŠVIESA (1 žingsnis)
+1. Žemė: rečiau išdėstyti trikampiai, plokščias šešėliavimas, kiekvienas trikampis savo atspalvio žalias (aukštesnės vietos šviesesnės). Tekstūra pašalinta.
+2. Spalvų korekcija: hex spalvos paverčiamos į tiesinę erdvę (funkcija lin() core.js), todėl nebėra blyškios; namas, takelis, statybos dalys atrodo kaip užrašyta.
+3. Išjungtas ACES tonų suspaudimas, perderinta šviesa (dienos/nakties ciklas toks pat), sodresnis dangus.
+4. Service Worker cache v26.
+
+V20c – LOW-POLY GAMTA (2 žingsnis)
+1. Pušys, ąžuolai, beržai, žolė, gėlės, uogų krūmai, akmenys, grybai ir kelmai dabar kuriami kode iš paprastų formų (kūgiai, briaunuoti rutuliai), be GLB failų.
+2. Išdėstymas, vėjo siūbavimas, susidūrimai ir buldozerio nuvalymas veikia kaip anksčiau.
+3. Gamtos GLB failai nebetalpinami (mažesnis atsisiuntimas). Service Worker cache v27.
