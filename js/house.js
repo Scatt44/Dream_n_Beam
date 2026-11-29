@@ -1,21 +1,186 @@
-// statybos dalys
-const P=[[],[],[],[],[],[]],H=new T.Group();H.position.set(0,0,-12);sc.add(H);
-function reg(k,o,par,at){o.userData.s=o.scale.clone();o.userData.at=at||new T.Vector3(0,0,-6.5);o.visible=false;(par||H).add(o);P[k].push(o)}
-for(const x of[-3,0,3])reg(0,box(3,.4,7,0xa9a9a9,x,0,0));
-for(let r=0;r<3;r++){const c=r%2?0xa84a35:0xb5523b,y=.4+r;
- reg(1,box(8.3,1,.3,c,0,y,3));reg(1,box(8.3,1,.3,c,0,y,-3));reg(1,box(.3,1,6.3,c,-4,y,0));reg(1,box(.3,1,6.3,c,4,y,0))}
-reg(1,box(1.2,2,.14,0x5a3a22,0,.4,3.17));
-function win(x,z,s){const g=new T.Group();g.position.set(x,1.4,z);g.add(box(s?.12:1.5,1.3,s?1.5:.12,0xffffff,0,0,0));
- const gl=box(s?.16:1.2,1.1,s?1.2:.16,0x8fd0ff,0,.1,0);gl.material.transparent=true;gl.material.opacity=.7;g.add(gl);reg(2,g)}
-win(-2.5,3.17,0);win(2.5,3.17,0);win(-4.17,0,1);win(4.17,0,1);
-const rg2=new T.ConeGeometry(1,2,4);rg2.rotateY(Math.PI/4);rg2.translate(0,1,0);
-const roof=new T.Mesh(rg2,M(0xb03a2e));roof.position.y=3.4;roof.scale.set(6.79,1.2,5.1);reg(3,roof);
-reg(3,box(.7,2,.7,0x7a3a2a,2.2,3.6,-1.2));
-const W=new T.Group();sc.add(W);
-const fs=[];for(let x=-9;x<9;x+=2)if(x!=-1)fs.push([x,-3,1,0]);
-for(let z=-3;z>-21;z-=2)fs.push([9,z,0,-1]);for(let x=9;x>-9;x-=2)fs.push([x,-21,-1,0]);for(let z=-21;z<-3;z+=2)fs.push([-9,z,0,1]);
-for(const[x,z,dx,dz]of fs){const g=new T.Group();g.position.set(x,0,z);g.add(box(.2,1.2,.2,0xc8955a,0,0,0));
- for(const y of[.35,.75])g.add(box(dx?2:.08,.12,dx?.08:2,0xd9aa6e,dx,y,dz));
- const c=new T.Vector3(x,0,z).lerp(new T.Vector3(0,0,-12),.15);reg(4,g,W,new T.Vector3(c.x,0,c.z))}
-let ti=0;for(let z=-8.3;z<3.5;z+=.85)for(const i of[-.45,.45])reg(5,box(.8,.08,.75,(ti++%2)?0xb4b0aa:0xcfc6b8,i,0,z),W,new T.Vector3(i,0,z+1.5));
-function prog(k,p){const a=P[k],n=a.length;a.forEach((o,i)=>{const l=cl(p*n-i,0,1);o.visible=l>0;o.scale.set(o.userData.s.x,o.userData.s.y*l,o.userData.s.z)})}
+// Namo redaktorius: pasirenkama vieta, forma, durys, langai, stogas ir spalvos.
+'use strict';
+const P=[[],[],[],[],[],[]], H=new T.Group();
+H.name='editable-house'; H.position.set(0,0,-12); sc.add(H);
+const houseCfg={shape:'classic',door:'wood',window:'large',roof:'gable',
+ wallColor:'#b5523b',doorColor:'#70452c',windowColor:'#8fd0ff',roofColor:'#8f382e'};
+let houseInside=false, housePlaceMode=false;
+const houseParts={walls:new T.Group(),windows:new T.Group(),doors:new T.Group(),roof:new T.Group(),base:new T.Group(),fence:new T.Group(),path:new T.Group()};
+Object.values(houseParts).forEach(g=>H.add(g));
+function houseMat(hex,rough=.82){return new T.MeshStandardMaterial({color:hex,roughness:rough,metalness:0})}
+function houseBox(parent,w,h,d,color,x,y,z,opts={}){
+ const m=new T.Mesh(new T.BoxGeometry(w,h,d),houseMat(color));
+ m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function houseClear(g){while(g.children.length){const o=g.children.pop();if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose();}}
+function houseWindow(parent,x,y,z,side){
+ const g=new T.Group();g.position.set(x,y,z);parent.add(g);
+ const wide=houseCfg.window==='small'?0.85:houseCfg.window==='panoramic'?2.45:1.45;
+ const high=houseCfg.window==='small'?0.95:houseCfg.window==='panoramic'?1.55:1.3;
+ const frame=0.10, depth=.16;
+ const glass=new T.Mesh(new T.BoxGeometry(wide-frame*.8,high-frame*.8,.055),houseMat(houseCfg.windowColor,.22));
+ glass.material.transparent=true;glass.material.opacity=.72;g.add(glass);
+ const fc=houseCfg.wallColor==='#ffffff'?'#eeeeee':'#f0e8dc';
+ houseBox(g,wide,frame,depth,fc,0,high/2,-.02);
+ houseBox(g,wide,frame,depth,fc,0,-high/2,-.02);
+ houseBox(g,frame,high,depth,fc,-wide/2,0,-.02);
+ houseBox(g,frame,high,depth,fc,wide/2,0,-.02);
+ if(houseCfg.window==='classic'){
+  houseBox(g,.055,high-.12,.06,fc,0,0,-.12);
+  houseBox(g,wide-.12,.055,.06,fc,0,0,-.12);
+ }
+ if(side)g.rotation.y=Math.PI/2;
+ add(2,parent,g);
+}
+function houseDoor(){
+ const g=houseParts.doors;
+
+ const col=houseCfg.doorColor;
+ if(houseCfg.door==='double'){
+  houseBox(g,.92,2.15,.16,col,-.48,0,3.13);houseBox(g,.92,2.15,.16,col,.48,0,3.13);
+  houseBox(g,.08,2.1,.08,'#d8b77a',0,0,3.02);
+ }else{
+  houseBox(g,houseCfg.door==='glass'?.98:1.05,2.15,.17,col,0,0,3.13);
+  if(houseCfg.door==='glass'){
+   const glass=new T.Mesh(new T.BoxGeometry(.62,1.55,.045),houseMat(houseCfg.windowColor,.2));glass.position.set(0,1.18,3.015);g.add(glass);
+  } else {
+   houseBox(g,.13,.13,.08,'#d8b77a',.34,1.05,3.01);
+   houseBox(g,.82,.06,.07,'#9b7049',0,.18,3.02);
+  }
+ }
+ // Door frame and porch step
+ houseBox(g,1.35,.12,.22,'#eee5d8',0,2.12,3.16);
+ houseBox(g,1.55,.16,.7,'#a99b82',0,-.08,3.55);
+ g.visible=false;g.userData.s=g.scale.clone();P[1].push(g);
+}
+function houseBuild(){
+ Object.values(houseParts).forEach(houseClear);P.forEach(a=>a.length=0);
+ const w=houseCfg.shape==='wide'?11:houseCfg.shape==='compact'?7:9;
+ const d=houseCfg.shape==='L'?9:7, wallH=3.05, y=.25;
+ const wall=houseCfg.wallColor, trim='#e8dfd0';
+ const add=(k,parent,o)=>{o.userData.s=o.scale.clone();o.visible=false;P[k].push(o);return o};
+ // foundation / floor sections
+ for(let x=-w/2;x<w/2;x+=w/3){
+  add(0,houseParts.base,houseBox(houseParts.base,w/3-.04,.28,d,'#8b8982',x+w/6,y-.25,0));
+ }
+ // four walls as framed, segmented geometry leaves openings for door and windows
+ const frontZ=d/2, backZ=-d/2;
+ function wallSegment(parent,ww,hh,dd,x,yy,z){
+  const o=houseBox(parent,ww,hh,dd,wall,x,yy,z);add(1,parent,o);return o;
+ }
+ // front wall split around entrance and windows
+ wallSegment(houseParts.walls,w*.28,wallH,.25,-w*.36,y,frontZ);
+ wallSegment(houseParts.walls,w*.28,wallH,.25,w*.36,y,frontZ);
+ wallSegment(houseParts.walls,w*.44,.75,.25,0,y+2.3,frontZ);
+ // side/rear walls
+ for(const [x,z,ww,dd] of [[0,backZ,w,.25],[-w/2,0,.25,d],[w/2,0,.25,d]]){
+  wallSegment(houseParts.walls,ww,wallH,dd,x,y,z);
+ }
+ // Corner posts, lintels and wall trim
+ for(const x of [-w/2+.12,w/2-.12])for(const z of [-d/2+.12,d/2-.12]){
+  const post=houseBox(houseParts.walls,.22,wallH+.12,.22,trim,x,y-.02,z);add(1,houseParts.walls,post);
+ }
+ // Doors and windows
+ houseDoor();
+ houseWindow(houseParts.windows,-w*.30,1.85,frontZ+.15,false);
+ houseWindow(houseParts.windows,w*.30,1.85,frontZ+.15,false);
+ houseWindow(houseParts.windows,0,1.85,backZ-.15,false);
+ // side windows are rotated to face outward
+ houseWindow(houseParts.windows,-w/2-.15,1.85,0,true);
+ houseWindow(houseParts.windows,w/2+.15,1.85,0,true);
+ // roof types
+ const roof=houseParts.roof, rc=houseCfg.roofColor;
+ if(houseCfg.roof==='flat'){
+  houseBox(roof,w+.7,.28,d+.7,rc,0,y+wallH+.08,0);
+  houseBox(roof,w+.3,.12,d+.3,trim,0,y+wallH-.08,0);
+ }else if(houseCfg.roof==='hip'){
+  const geo=new T.ConeGeometry(Math.max(w,d)*.77,1.8,4);geo.rotateY(Math.PI/4);
+  const m=new T.Mesh(geo,houseMat(rc));m.scale.set(1,.85,d/w);m.position.set(0,y+wallH+.85,0);m.castShadow=true;roof.add(m);
+ }else{
+  const a=houseBox(roof,w+.65,.18,d/2+.25,rc,0,y+wallH+.35,-d/4);
+  a.rotation.x=-Math.PI/4;
+  const b=houseBox(roof,w+.65,.18,d/2+.25,rc,0,y+wallH+.35,d/4);
+  b.rotation.x=Math.PI/4;
+  houseBox(roof,w+.8,.16,.22,trim,0,y+wallH+.03,0);
+ }
+ // roof detail: ridge cap / chimney
+ houseBox(roof,.42,.95,.42,'#765044',w*.29,y+wallH+.2,-d*.24);
+ // Fence and path remain available as the later construction stages.
+ for(let x=-10;x<=10;x+=2){
+  const post=houseBox(houseParts.fence,.18,1.15,.18,'#c8955a',x,.0,-7);add(4,houseParts.fence,post);
+  if(x<10){const rail=houseBox(houseParts.fence,1.8,.12,.10,'#d9aa6e',x+1,.35,-7);add(4,houseParts.fence,rail);}
+ }
+ for(let z=-6;z<=8;z+=2){
+  const post=houseBox(houseParts.fence,.18,1.15,.18,'#c8955a',10,.0,z);add(4,houseParts.fence,post);
+  if(z<8){const rail=houseBox(houseParts.fence,.10,.12,1.8,'#d9aa6e',10,.35,z+1);add(4,houseParts.fence,rail);}
+ }
+ for(let z=-6;z<=8;z+=.85){
+  const tile=houseBox(houseParts.path,.8,.08,.75,'#bdb7ad',-.45,-.02,z);add(5,houseParts.path,tile);
+ }
+ // L extension creates a visibly different footprint
+ if(houseCfg.shape==='L'){
+  const wing=new T.Group();wing.position.set(-w*.25,0,-d*.55);H.add(wing);
+  houseBox(wing,w*.52,wallH,.25,wall,-w*.24,y,-d*.42);
+  houseBox(wing,.25,wallH,d*.55,wall,-w*.5,y,-d*.7);
+  houseBox(wing,w*.52,.2,d*.55,rc,-w*.24,y+wallH,-d*.7);
+  houseParts.walls.add(wing);wing.visible=false;wing.userData.s=wing.scale.clone();P[1].push(wing);
+ }
+ houseParts.roof.visible=false;houseParts.roof.userData.s=houseParts.roof.scale.clone();P[3].push(houseParts.roof);
+ H.updateMatrixWorld(true);
+}
+function prog(k,p){
+ const a=P[k],n=a.length;
+ a.forEach((o,i)=>{const l=cl(p*n-i,0,1);o.visible=l>0;o.scale.set(o.userData.s.x,o.userData.s.y*l,o.userData.s.z)});
+}
+function houseRefresh(){houseBuild();for(let k=0;k<P.length;k++)if(done&&done[k])prog(k,1);}
+function houseSetInside(on){
+ houseInside=!!on;
+ houseParts.roof.visible=!houseInside;
+ // Cutaway: hide front wall segments and show the player inside.
+ houseParts.walls.children.forEach(o=>{
+  if(o.position&&o.position.z>0.2)o.visible=!houseInside;
+ });
+ if(houseInside){
+  ch.visible=true;
+  ch.position.set(H.position.x,H.position.y,H.position.z+0.1);
+  ch.rotation.y=Math.PI;
+  dist=5.5;pit=.28;
+  toast('Vidaus vaizdas: stogas ir priekinė siena paslėpti. Paspausk „Išeiti iš namo“.',3500);
+ }else{dist=9;pit=.5;toast('Grįžai į išorinį vaizdą.');}
+}
+function houseNear(){return Math.hypot(ch.position.x-H.position.x,ch.position.z-H.position.z)<10;}
+function houseUI(){
+ const el=$('housePanel');if(!el)return;
+ const bind=(id,key)=>{const e=$(id);if(e)e.value=houseCfg[key];};
+ bind('houseShape','shape');bind('doorType','door');bind('windowType','window');bind('roofType','roof');
+ bind('wallColor','wallColor');bind('doorColor','doorColor');bind('windowColor','windowColor');bind('roofColor','roofColor');
+}
+function houseChange(key,value){houseCfg[key]=value;houseRefresh();}
+houseBuild();
+
+// Redaktoriaus valdikliai
+$('houseEdit').onclick=()=>{$('housePanel').hidden=false;houseUI();};
+$('houseClose').onclick=()=>{$('housePanel').hidden=true;housePlaceMode=false;$('houseMoveHint').textContent='Pasirink vietą, tada bakstelėk žemę.';};
+for(const [id,key] of [['houseShape','shape'],['doorType','door'],['windowType','window'],['roofType','roof'],
+ ['wallColor','wallColor'],['doorColor','doorColor'],['windowColor','windowColor'],['roofColor','roofColor']]){
+ $(id).addEventListener('change',e=>houseChange(key,e.target.value));
+}
+$('houseMove').onclick=()=>{
+ housePlaceMode=true;
+ $('houseMoveHint').textContent='Bakstelėk norimą vietą ant žemės. Namą galėsi perkelti dar kartą.';
+ toast('Vietos pasirinkimas įjungtas. Bakstelėk žemę.');
+};
+$('houseInside').onclick=()=>{houseSetInside(true);$('houseInside').hidden=true;$('houseOutside').hidden=false;};
+$('houseOutside').onclick=()=>{houseSetInside(false);$('houseInside').hidden=false;$('houseOutside').hidden=true;};
+const _houseRay=new T.Raycaster(),_houseNdc=new T.Vector2();
+R.domElement.addEventListener('pointerup',e=>{
+ if(!housePlaceMode || e.target!==R.domElement)return;
+ _houseNdc.x=(e.clientX/innerWidth)*2-1;_houseNdc.y=-(e.clientY/innerHeight)*2+1;
+ _houseRay.setFromCamera(_houseNdc,cam);
+ const hit=_houseRay.intersectObject(gr,false)[0];
+ if(!hit)return;
+ H.position.x=cl(hit.point.x,-55,55);H.position.z=cl(hit.point.z,-55,55);
+ housePlaceMode=false;
+ $('houseMoveHint').textContent='Namo vieta pakeista.';
+ toast('Namo vieta pasirinkta.');
+});

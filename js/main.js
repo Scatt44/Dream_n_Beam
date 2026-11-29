@@ -75,6 +75,10 @@ const clk=new T.Clock();
 
   const tp=inCar?car.position:ch.position,dd=inCar?dist*1.5:dist;
   evUpd();envUpd(dt);
+  if(!houseInside && !inCar && !bld && houseNear()){
+    $('houseInside').hidden=false;
+  }else if(!houseInside){$('houseInside').hidden=true;}
+
   cam.position.set(
     tp.x+Math.sin(yaw)*Math.cos(pit)*dd,
     1.5+Math.sin(pit)*dd,

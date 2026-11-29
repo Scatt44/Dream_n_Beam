@@ -84,6 +84,7 @@ yard.name = 'building-yard';
 yard.rotation.x = -Math.PI / 2;
 yard.position.set(0, 0.006, -12);
 yard.receiveShadow = true;
+yard.visible = false; // Nenaudojame atskiro stačiakampio lauko po namu.
 sc.add(yard);
 
 // Keep a path aligned to the existing player/building world coordinates.
