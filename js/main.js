@@ -11,29 +11,27 @@ const clk=new T.Clock();
   if(inCar) drive(dt);
   else if(inDozer){driveDozer(dt);moving=Math.abs(dozerSpeed)>.15;sp=Math.min(1,Math.abs(dozerSpeed)/5);}
   else if(bld){
-    const k=bld.k;
-    // Statytojas eina į pasirinkto namo vietą. Ankstesnė versija skaitė
-    // neegzistuojantį userData.at lauką ir sustabdydavo visą žaidimo ciklą.
-    const target=new T.Vector3(H.position.x,0,H.position.z+5.2);
-    const dx=target.x-ch.position.x,dz=target.z-ch.position.z,d=Math.hypot(dx,dz);
-    if(d>.65){
+    const k=bld.k,wk=siteWork(k,bld.p);
+    const dx=wk.x-ch.position.x,dz=wk.z-ch.position.z,d=Math.hypot(dx,dz);
+    siteTool(wk.tool);
+    if(d>wk.tol){
       ch.position.x+=dx/d*6*dt;
       ch.position.z+=dz/d*6*dt;
       ch.rotation.y=Math.atan2(dx,dz);
       moving=true;sp=1;
     } else {
-      ch.rotation.y=Math.atan2(H.position.x-ch.position.x,H.position.z-ch.position.z);
+      ch.rotation.y=Math.atan2(wk.fx-ch.position.x,wk.fz-ch.position.z);
       bld.p=Math.min(1,bld.p+dt/S[k].dur);
       prog(k,bld.p);
-      aR.rotation.x=-1.6+Math.sin(tmr*12)*.7;
+      aR.rotation.x=wk.a0+Math.sin(tmr*wk.sp)*wk.a1;
       $('pb').style.width=bld.p*100+'%';
     }
     if(bld.p>=1){
       done[k]=true;
-      toast(k==3?'Namas baigtas! Dabar pastatyk tvorą ir taką.':'✅ '+S[k].n+' baigta!');
-      if(done.every(Boolean)&&done.length==6)toast('Sveikinu! Viskas pastatyta 🎉',5000);
+      toast(k==5?'Namas baigtas! Dabar pastatyk tvorą ir taką.':'✅ '+S[k].n+' baigta!');
+      if(done.every(Boolean)&&done.length==8)toast('Sveikinu! Viskas pastatyta 🎉',5000);
       bld=null;$('pbw').style.display='none';
-      sel=S.findIndex((s,i)=>!done[i]&&!lock(i));sm=st=-1;aR.rotation.x=0;
+      sel=S.findIndex((s,i)=>!done[i]&&!lock(i));sm=st=-1;aR.rotation.x=0;siteTool(null);
     }
   } else {
     let ix=jx+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
@@ -52,18 +50,19 @@ const clk=new T.Clock();
         const ax=ch.position.x-x,az=ch.position.z-z,q=Math.hypot(ax,az),m=r+.45;
         if(q<m){ch.position.x=x+ax/q*m;ch.position.z=z+az/q*m}
       }
-      if(done[1]){
-        const px=ch.position.x,pz=ch.position.z+12;
-        if(Math.abs(px)<4.6&&Math.abs(pz)<3.6){
-          const ex=4.6-Math.abs(px),ez=3.6-Math.abs(pz);
-          if(ex<ez)ch.position.x=Math.sign(px||1)*4.6;
-          else ch.position.z=-12+Math.sign(pz||1)*3.6;
+      if(done[3]){
+        const hx=houseDim.w/2+.4,hz=houseDim.d/2+.4,px=ch.position.x-H.position.x,pz=ch.position.z-H.position.z;
+        if(Math.abs(px)<hx&&Math.abs(pz)<hz){
+          const ex=hx-Math.abs(px),ez=hz-Math.abs(pz);
+          if(ex<ez)ch.position.x=H.position.x+Math.sign(px||1)*hx;
+          else ch.position.z=H.position.z+Math.sign(pz||1)*hz;
         }
       }
     }
     aR.rotation.x*=.8;
   }
 
+  if(!bld)siteTool(null);
   if(moving&&!inDozer){
     wt+=dt*(running?14:10)*sp;
     const stride=running?.92:.68;
@@ -71,7 +70,7 @@ const clk=new T.Clock();
     lL.rotation.x=Math.sin(wt)*stride;
     lR.rotation.x=-Math.sin(wt)*stride;
     aL.rotation.x=-Math.sin(wt)*armSwing;
-    if(!bld)aR.rotation.x=Math.sin(wt)*armSwing;
+    if(!bld)aR.rotation.x=Math.sin(wt)*armSwing;else aR.rotation.x=-.5;
   } else if(!inDozer) {
     lL.rotation.x*=.8;lR.rotation.x*=.8;
     aL.rotation.x*=.8;

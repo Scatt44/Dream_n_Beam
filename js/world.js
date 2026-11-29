@@ -74,12 +74,22 @@ function makeGroundTexture(){
  for(let i=0;i<1450;i++){const x=_worldRand()*512,y=_worldRand()*512,len=2+_worldRand()*9;ctx.strokeStyle=`rgba(34,${85+Math.floor(_worldRand()*45)},27,${.08+_worldRand()*.12})`;ctx.lineWidth=.6+_worldRand()*1.1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(_worldRand()-.5)*len,y-len);ctx.stroke()}
  const texture=new T.CanvasTexture(canvas);texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(20,20);texture.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());if('encoding'in texture)texture.encoding=T.sRGBEncoding;return texture;
 }
-function worldMat(color,roughness=1){return new T.MeshStandardMaterial({color,roughness,metalness:0})}
-const groundMaterial=new T.MeshStandardMaterial({map:makeGroundTexture(),color:0xffffff,roughness:1,metalness:0});
-const groundGeo=new T.PlaneGeometry(300,300,360,360);
-const gp=groundGeo.attributes.position;
-for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=-gp.getY(i);gp.setZ(i,terrainHeight(x,z)+.025)}
+function worldMat(color,roughness=1){return new T.MeshStandardMaterial({color:lin(color),roughness,metalness:0})}
+// Low-poly žemė: rečiau išdėstyti trikampiai, plokščias šešėliavimas ir kiekvieno trikampio sava žalia spalva.
+const groundGeo0=new T.PlaneGeometry(300,300,150,150);
+const gp0=groundGeo0.attributes.position;
+for(let i=0;i<gp0.count;i++){const x=gp0.getX(i),z=-gp0.getY(i);gp0.setZ(i,terrainHeight(x,z)+.025)}
+const groundGeo=groundGeo0.toNonIndexed();groundGeo.deleteAttribute('uv');
+const gp=groundGeo.attributes.position,gcol=new Float32Array(gp.count*3);
+{const lo=lin(0x4f8f3a),hi=lin(0x8cc65a),c=new T.Color();
+ for(let i=0;i<gp.count;i+=3){
+  const h=(gp.getZ(i)+gp.getZ(i+1)+gp.getZ(i+2))/3,t=cl((h+.3)/2.1,0,1);
+  c.copy(lo).lerp(hi,t).multiplyScalar(.86+_worldRand()*.28);
+  for(let j=0;j<3;j++){gcol[(i+j)*3]=c.r;gcol[(i+j)*3+1]=c.g;gcol[(i+j)*3+2]=c.b}
+ }}
+groundGeo.setAttribute('color',new T.BufferAttribute(gcol,3));
 gp.needsUpdate=true;groundGeo.computeVertexNormals();
+const groundMaterial=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1,metalness:0});
 const gr=new T.Mesh(groundGeo,groundMaterial);gr.name='world-ground';gr.rotation.x=-Math.PI/2;gr.position.y=-.025;gr.receiveShadow=true;sc.add(gr);
 const yard=new T.Mesh(new T.PlaneGeometry(14,12),worldMat(0x96866f));yard.name='building-yard';yard.rotation.x=-Math.PI/2;yard.position.set(0,.006,-12);yard.receiveShadow=true;yard.visible=false;sc.add(yard);
 const path=new T.Mesh(new T.PlaneGeometry(3.2,18),worldMat(0xa99b82));path.name='building-path';path.rotation.x=-Math.PI/2;path.position.set(0,.009,-1);path.visible=false;path.receiveShadow=true;sc.add(path);

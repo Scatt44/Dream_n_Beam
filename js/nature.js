@@ -1,6 +1,5 @@
 // BUILD CRUISER — CUSTOM NATURE ASSET SYSTEM V6
-// Local GLB models only. No remote requests, device APIs or user data access.
-// Depends on Three.js r128 GLTFLoader and globals T, sc, mobile, obs.
+// Low-poly objektai kuriami kode (nereikia GLB failų). Priklauso nuo globalių T, sc, mobile, obs, lin.
 'use strict';
 
 const NATURE_ASSETS = {
@@ -195,30 +194,96 @@ function natureUpdate(dt, elapsed) {
   }
 }
 
-(async function loadNatureSystem() {
-  const entries = Object.entries(NATURE_ASSETS);
-  const results = await Promise.all(entries.map(async ([name, config]) => {
-    try {
-      const root = await _natureLoad(config.file);
-      _natureMakeBatches(name, root, config);
-      return [name, true];
-    } catch (error) {
-      console.warn('Gamtos modelis neįkeltas:', name, error);
-      return [name, false];
-    }
-  }));
+// ---------- LOW-POLY GAMTA: visi objektai sukuriami iš paprastų formų (be GLB failų) ----------
+const _lpMat4 = new T.Matrix4(), _lpQ = new T.Quaternion(), _lpE = new T.Euler(), _lpV = new T.Vector3(), _lpS = new T.Vector3();
+// Vienodas "triukšmas" pagal viršūnės vietą: bendros viršūnės pasislenka vienodai, todėl formos lieka sandarios.
+function _lpJitter(geo, amt) {
+  const a = geo.attributes.position;
+  for (let i = 0; i < a.count; i++) {
+    const x = a.getX(i), y = a.getY(i), z = a.getZ(i);
+    const h = (k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + k * 4.1) * 43758.5453; return (v - Math.floor(v)) - .5; };
+    a.setXYZ(i, x + h(1) * amt, y + h(2) * amt, z + h(3) * amt);
+  }
+  return geo;
+}
+// it: [geometrija, x, y, z, sukimas Y, mastelis X, Y, Z, sukimas X, sukimas Z]
+function _lpPart(items) {
+  const pos = [];
+  for (const it of items) {
+    const g = it[0].index ? it[0].toNonIndexed() : it[0].clone();
+    _lpE.set(it[8] || 0, it[4] || 0, it[9] || 0);
+    _lpMat4.compose(_lpV.set(it[1] || 0, it[2] || 0, it[3] || 0), _lpQ.setFromEuler(_lpE), _lpS.set(it[5] || 1, it[6] || 1, it[7] || 1));
+    g.applyMatrix4(_lpMat4);
+    const arr = g.attributes.position.array;
+    for (let i = 0; i < arr.length; i++) pos.push(arr[i]);
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+function _lpMesh(root, name, hex, items) {
+  const m = new T.Mesh(_lpPart(items), new T.MeshStandardMaterial({ color: lin(hex), roughness: .95, metalness: 0, flatShading: true }));
+  m.name = name;
+  root.add(m);
+}
+const _lpCone = (r, h, seg, j = 0) => _lpJitter(new T.ConeGeometry(r, h, seg), j);
+const _lpCyl = (rt, rb, h, seg, j = 0) => _lpJitter(new T.CylinderGeometry(rt, rb, h, seg), j);
+const _lpBlob = (r, j = .12) => _lpJitter(new T.IcosahedronGeometry(r, 1), j);
+const _lpRock = (r, j = .15) => _lpJitter(new T.IcosahedronGeometry(r, 0), j);
 
-  const loaded = new Set(results.filter(item => item[1]).map(item => item[0]));
+function _lowPolyAsset(name) {
+  const root = new T.Group();
+  if (name === 'pine') {
+    _lpMesh(root, 'trunk', 0x6b4a2b, [[_lpCyl(.16, .26, 1.5, 6), 0, .75, 0]]);
+    _lpMesh(root, 'foliage_dark', 0x2c7a48, [[_lpCone(1.4, 2.0, 7, .14), 0, 2.2, 0, .3], [_lpCone(.78, 1.6, 7, .1), 0, 4.5, 0, .9]]);
+    _lpMesh(root, 'foliage_light', 0x3f9a58, [[_lpCone(1.1, 1.8, 7, .12), 0, 3.4, 0, .1], [_lpCone(.42, 1.2, 7, .06), 0, 5.3, 0, .5]]);
+  } else if (name === 'oak') {
+    _lpMesh(root, 'trunk', 0x6f4f2e, [[_lpCyl(.3, .48, 2.8, 6), 0, 1.4, 0], [_lpCyl(.12, .2, 1.4, 5), .55, 3.0, 0, 0, 1, 1, 1, 0, -.7]]);
+    _lpMesh(root, 'foliage_dark', 0x468f3b, [[_lpBlob(1.9), 0, 4.0, 0, 0, 1.3, .95, 1.3], [_lpBlob(1.35), -1.6, 3.5, .5], [_lpBlob(1.25), .4, 3.6, -1.7]]);
+    _lpMesh(root, 'foliage_light', 0x6fb348, [[_lpBlob(1.25), 1.5, 3.8, .6], [_lpBlob(1.3), -.2, 4.9, .2]]);
+  } else if (name === 'birch') {
+    _lpMesh(root, 'trunk', 0xe9e5da, [[_lpCyl(.12, .2, 4.3, 6), 0, 2.15, 0]]);
+    _lpMesh(root, 'bark_marks', 0x2b2b2b, [[new T.BoxGeometry(.16, .08, .05), 0, 1.2, .17], [new T.BoxGeometry(.14, .07, .05), .05, 2.1, .13, 1.6], [new T.BoxGeometry(.15, .08, .05), -.04, 3.0, .12, 3.0]]);
+    _lpMesh(root, 'foliage_dark', 0x86bd48, [[_lpBlob(1.15), 0, 4.3, 0, 0, 1, 1.25, 1], [_lpBlob(.85), .75, 3.6, .3], [_lpBlob(.8), -.75, 3.8, -.3]]);
+    _lpMesh(root, 'foliage_light', 0xa7d45a, [[_lpBlob(.8), 0, 5.0, .1]]);
+  } else if (name === 'grass') {
+    const b = [], h = [], f = [[.0, .0, .35, .1], [.18, .12, .7, -.1], [-.2, .08, .55, .2], [.1, -.2, .75, -.2], [-.12, -.18, .45, .15], [.28, -.1, .5, .3], [-.3, -.02, .62, -.25]];
+    f.forEach((q, i) => (i % 3 ? b : h).push([_lpCone(.05, q[2] + .1, 3), q[0], (q[2] + .1) / 2, q[1], i, 1, 1, 1, q[3], q[3] * .6]));
+    _lpMesh(root, 'blade', 0x58a838, b);
+    _lpMesh(root, 'blade_highlight', 0x86c94f, h);
+  } else if (name === 'flowers') {
+    const pts = [[0, 0, .35], [.22, .12, .28], [-.2, .15, .42], [.05, -.22, .3]];
+    _lpMesh(root, 'stem', 0x4d9a3a, pts.map(q => [_lpCyl(.012, .015, q[2], 4), q[0], q[2] / 2, q[1]]));
+    _lpMesh(root, 'petals', 0xf2709c, pts.map(q => [_lpRock(.1, .02), q[0], q[2] + .03, q[1], 0, 1, .45, 1]));
+    _lpMesh(root, 'flower_centers', 0xffd23f, pts.map(q => [_lpRock(.045, 0), q[0], q[2] + .08, q[1]]));
+  } else if (name === 'berries') {
+    _lpMesh(root, 'leaf_clusters', 0x3c8a3a, [[_lpBlob(.6), 0, .55, 0, 0, 1.2, .9, 1.2], [_lpBlob(.4), .5, .4, .2], [_lpBlob(.42), -.45, .42, -.2]]);
+    const bb = [[.35, .75, .5], [-.4, .7, .35], [.1, .95, -.2], [.55, .55, -.3], [-.2, .8, -.45], [-.55, .5, .1], [.2, .7, .6]];
+    _lpMesh(root, 'berries', 0xd8343a, bb.map(q => [_lpRock(.07, 0), q[0], q[1], q[2]]));
+  } else if (name === 'rock') {
+    _lpMesh(root, 'stone', 0x8a8d90, [[_lpRock(.7, .18), 0, .05, 0, .4, 1.15, .8, 1], [_lpRock(.38, .1), .65, -.1, .3, 1.1, 1, .8, 1]]);
+    _lpMesh(root, 'moss_patches', 0x6aa04a, [[_lpRock(.34, .08), -.1, .38, .05, .2, 1.1, .35, 1]]);
+  } else if (name === 'mushroom') {
+    _lpMesh(root, 'stem', 0xf1e7d2, [[_lpCyl(.05, .07, .3, 6), 0, .15, 0]]);
+    _lpMesh(root, 'cap', 0xd8402f, [[new T.SphereGeometry(.22, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2), 0, .28, 0]]);
+    _lpMesh(root, 'spots', 0xffffff, [[_lpRock(.035, 0), .1, .43, .08], [_lpRock(.03, 0), -.09, .42, .1], [_lpRock(.03, 0), .02, .47, -.1]]);
+  } else if (name === 'stump') {
+    _lpMesh(root, 'bark', 0x6b4a2b, [[_lpCyl(.32, .4, .8, 7, .05), 0, .4, 0]]);
+    _lpMesh(root, 'cut_wood', 0xcda878, [[_lpCyl(.3, .3, .05, 7), 0, .8, 0]]);
+  }
+  return root;
+}
+
+(function buildNatureSystem() {
+  const entries = Object.entries(NATURE_ASSETS);
+  for (const [name, config] of entries) {
+    try { _natureMakeBatches(name, _lowPolyAsset(name), config); }
+    catch (error) { console.warn('Gamtos objektas nesukurtas:', name, error); }
+  }
   _natureBuildWorld();
   _natureReady = true;
-
-  const missing = entries.map(item => item[0]).filter(name => !loaded.has(name));
-  if (missing.length) {
-    console.warn('Trūksta gamtos modelių:', missing.join(', '));
-    const hint = document.getElementById('hint');
-    if (hint) hint.textContent = 'Dalis gamtos objektų neįkelta. Patikrink assets/models/nature/ failus.';
-  }
-  console.info('Build Cruiser Nature V7:', loaded.size + '/' + entries.length, 'modelių įkelta');
+  console.info('Build Cruiser Nature low-poly:', Object.keys(_nature).length + '/' + entries.length, 'objektų sukurta');
 })();
 
 

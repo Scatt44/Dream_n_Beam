@@ -1,13 +1,15 @@
 // statybų logika
 const S=[
-{n:'Pamatai',d:'Namas turi stovėti ant tvirto pagrindo: iškask duobę ir užpilk.',m:['Betonas','Smėlis','Šiaudai'],t:['Kastuvas','Plaktukas','Teptukas'],ok:[0,0],hm:'Pamatams reikia kažko labai tvirto ir patvaraus.',ht:'Pamatams reikia kasti ir lyginti žemę.',dur:7},
+{n:'Lyginimas',d:'Pirmiausia sklypas turi būti lygus: nugrėbk kauburius ir išlygink žemę.',m:['Žvyras','Stiklas','Šiaudai'],t:['Grėblys','Plaktukas','Teptukas'],ok:[0,0],hm:'Aikštelei reikia kieto, laidaus vandeniui pagrindo.',ht:'Žemę lyginame grėbliu.',dur:16},
+{n:'Poliai',d:'Namą laikys poliai: išgręžk duobes ir įleisk betoninius polius.',m:['Betoniniai poliai','Stiklas','Audinys'],t:['Žemės grąžtas','Teptukas','Pjūklas'],ok:[0,0],hm:'Poliai turi būti tvirti ir atsparūs drėgmei.',ht:'Duobėms išgręžti reikia grąžto.',dur:20},
+{n:'Pamatas',d:'Aplink polius sumontuojame klojinį ir užpilame betoną.',m:['Betonas','Smėlis','Šiaudai'],t:['Kastuvas','Plaktukas','Teptukas'],ok:[0,0],hm:'Pamatams reikia kažko labai tvirto ir patvaraus.',ht:'Betoną reikia semti ir paskleisti kastuvu.',dur:14},
 {n:'Sienos',d:'Sienas klojame eilėmis, kiekvieną sujungdami skiediniu.',m:['Plytos','Stiklas','Audinys'],t:['Pjūklas','Mūrininko mentė','Teptukas'],ok:[0,1],hm:'Sienoms reikia kieto, šilumą laikančio mūro blokelio.',ht:'Mūrijant skiedinys paskleidžiamas mente.',dur:14},
 {n:'Langai',d:'Į angas įstatome rėmus ir stiklą.',m:['Stiklas','Plienas','Plytos'],t:['Silikono pistoletas','Kastuvas','Plaktukas'],ok:[0,0],hm:'Pro langą turi matytis lauke, todėl reikia skaidrios medžiagos.',ht:'Stiklą reikia sandarinti, o ne daužyti ar kasti.',dur:7},
 {n:'Stogas',d:'Stogas saugo nuo lietaus: dengiame ir kalame.',m:['Popierius','Čerpės','Betonas'],t:['Plaktukas','Šepetys','Kastuvas'],ok:[1,0],hm:'Reikia lietų atstumiančios dangos, kuri nesuplyš.',ht:'Čerpes reikia prikalti.',dur:8},
 {n:'Tvora',d:'Aptveriame sklypą: stulpai ir skersiniai.',m:['Mediena','Stiklas','Smėlis'],t:['Plaktukas','Mentė','Kastuvas'],ok:[0,0],hm:'Tvorai reikia lentų ir stulpų.',ht:'Medieną sujungiame vinimis.',dur:18},
 {n:'Trinkelės',d:'Iškloti taką nuo durų iki vartų.',m:['Trinkelės','Šiaudai','Mediena'],t:['Guminis plaktukas','Pjūklas','Teptukas'],ok:[0,0],hm:'Takui reikia akmens trinkelių.',ht:'Trinkeles įtvirtina švelnūs smūgiai guminiu plaktuku.',dur:10}];
 const done=[];let sel=0,sm=-1,st=-1,bld=null;
-const lock=k=>k>0&&!done[k<4?k-1:3];
+const lock=k=>k>0&&!done[k<6?k-1:5];
 function toast(s,t=2600){const e=$('toast');e.textContent=s;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,t)}
 function render(){
  const c=$('chips');c.innerHTML='';

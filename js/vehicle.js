@@ -1,6 +1,6 @@
 // visureigis (Land Cruiser 100)
-const car=new T.Group();car.position.set(6,typeof terrainHeight==='function'?terrainHeight(6,4):0,4);car.rotation.y=-.7;sc.add(car);
-let inCar=false,spd=0,hd2=-.7;const carOb=[6,4,1.9],wh=[],carWheels=[];obs.push(carOb);
+const car=new T.Group();car.position.set(6,0,4);car.rotation.y=-.7;sc.add(car);
+let inCar=false,spd=0,hd2=-.7;const carOb=[6,4,1.9],wh=[];obs.push(carOb);
 (()=>{const a=(...x)=>car.add(box(...x));
  a(2,.75,4.9,0xd9d2bd,0,.4,0);a(1.9,.75,3.6,0xf5f5f0,0,1.15,-.25);a(1.8,.1,.95,0xdcd5c0,0,1.15,2);
  for(const z of[.8,-.4,-1.5])a(1.96,.5,1,0x1b2836,0,1.3,z);
@@ -18,20 +18,11 @@ function drive(dt){
  const ix=jx+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iy=jy+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0),th=cl(-iy,-1,1),sr=cl(ix,-1,1);thrv=Math.abs(th);
  spd+=th*(th*spd<0?30:12)*dt;if(Math.abs(th)<.1)spd*=1-Math.min(1,1.2*dt);spd=cl(spd,-8,24);
  hd2-=sr*1.7*cl(spd/6,-1,1)*dt;
- car.position.x=cl(car.position.x+Math.sin(hd2)*spd*dt,-70,70);car.position.z=cl(car.position.z+Math.cos(hd2)*spd*dt,-70,70);if(typeof terrainHeight==='function'){
-  const cs=Math.cos(hd2), sn=Math.sin(hd2);
-  let groundSum=0;
-  for(const lx of [-.94,.94]) for(const lz of [-1.58,1.58]){
-    const wx=car.position.x+cs*lx+sn*lz;
-    const wz=car.position.z-sn*lx+cs*lz;
-    groundSum+=terrainHeight(wx,wz);
-  }
-  car.position.y=groundSum/4;
-}else car.position.y=0;
+ car.position.x=cl(car.position.x+Math.sin(hd2)*spd*dt,-70,70);car.position.z=cl(car.position.z+Math.cos(hd2)*spd*dt,-70,70);car.position.y=typeof terrainHeight==='function'?terrainHeight(car.position.x,car.position.z):0;
  for(const o of obs){if(o===carOb)continue;const ax=car.position.x-o[0],az=car.position.z-o[1],q=Math.hypot(ax,az),m=o[2]+1.6;if(q<m){const nx=q>.001?ax/q:Math.sin(hd2),nz=q>.001?az/q:Math.cos(hd2);car.position.x=o[0]+nx*m;car.position.z=o[1]+nz*m;spd*=.9}}
- if(done[1]){const px=car.position.x,pz=car.position.z+12,ex=6-Math.abs(px),ez=5-Math.abs(pz);if(ex>0&&ez>0){spd*=.8;if(ex<ez)car.position.x=Math.sign(px||1)*6;else car.position.z=-12+Math.sign(pz||1)*5}}
+ if(done[3]){const px=car.position.x,pz=car.position.z+12,ex=6-Math.abs(px),ez=5-Math.abs(pz);if(ex>0&&ez>0){spd*=.8;if(ex<ez)car.position.x=Math.sign(px||1)*6;else car.position.z=-12+Math.sign(pz||1)*5}}
  carOb[0]=car.position.x;carOb[1]=car.position.z;car.rotation.y=hd2;
- for(const[s,r,f]of wh){r.rotation.x+=spd*dt/.395;if(f)s.rotation.y=-sr*.4}for(const w of carWheels){w.group.rotation.x+=spd*dt/.395;if(w.front)w.group.rotation.y=-sr*.4}
+ for(const[s,r,f]of wh){r.rotation.x+=spd*dt/.395;if(f)s.rotation.y=-sr*.4}
  if(!Object.keys(dr).length){const df=((hd2+Math.PI-yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;yaw+=df*Math.min(1,dt*(Math.abs(spd)>1.5?2:0))}}
 function evUpd(){const e=$('ev'),near=Math.hypot(ch.position.x-car.position.x,ch.position.z-car.position.z)<4.8;e.hidden=!(inCar||(near&&!bld));$('cc').hidden=e.hidden;e.textContent=inCar?'🚪 Išlipti':'🚙 Įlipti';$('bb').style.display=inCar?'none':''}
 $('ev').onclick=()=>{if(!inCar){audStart();inCar=true;ch.visible=false;spd=0;hd2=car.rotation.y;$('pn').hidden=true;toast('Važiuok: lazdelė pirmyn – gazas, atgal – stabdis ir atbulinė, į šonus – vairas.',4000)}
@@ -44,28 +35,29 @@ dozer.name = 'tracked-bulldozer';
 dozer.position.set(-9, typeof terrainHeight==='function'?terrainHeight(-9,5):0, 5);
 sc.add(dozer);
 let inDozer = false, dozerSpeed = 0, dozerHeading = 0, bladeRaised = true;
-let bladeTarget = 0.30, bladeAngle = 0.30;
-// Vikšrų trinkelių trajektorijos bus paimtos iš tikrųjų GLB modelio koordinačių.
-// Taip priekinė ir galinė arkos tiksliai sutampa su vikšro geometrija.
-const dozerTrackPads = [];
-const dozerTrackPathSources = {
-  pad: {L: [], R: []},
-  cleat: {L: [], R: []}
-};
-let tmrDozerTrack = 0;
-function _dozerTrackPose(index, path){
-  const n=path.length;
-  const wrap=i=>((i%n)+n)%n;
-  const i0=Math.floor(index), t=index-i0;
-  const p0=path[wrap(i0)], p1=path[wrap(i0+1)];
-  const y=p0.y+(p1.y-p0.y)*t, z=p0.z+(p1.z-p0.z)*t;
-  const prev=path[wrap(i0-1)], next=path[wrap(i0+1)];
-  const angle=Math.atan2(next.z-prev.z,next.y-prev.y);
-  return {y,z,angle};
+let bladeTarget = 0.30, bladeAngle = 0.30, dozerTrackPads = [], tmrDozerTrack = 0;
+// Vikšro kontūras: 60 vienodų padėčių viršutinei, galinei, apatinei ir priekinei daliai.
+const _dozerTrackPath=[];
+(()=>{
+  const cy=.73, radius=.58, straight=2.25;
+  for(let i=0;i<60;i++) _dozerTrackPath.push([cy+radius,straight/2-straight*i/60]);
+  for(let i=0;i<60;i++){const a=Math.PI*i/60;_dozerTrackPath.push([cy+radius*Math.cos(a),-straight/2-radius*Math.sin(a)]);}
+  for(let i=0;i<60;i++) _dozerTrackPath.push([cy-radius,-straight/2+straight*i/60]);
+  // Priekinis pusapskritimis turi išsigaubti į priekį (+Z), o ne į korpusą.
+  // Ankstesnis kampų intervalas PI..2PI lenkė trinkeles į vidų, todėl priekyje
+  // susidarydavo tarpas ir vikšras vizualiai neapsisukdavo visu ratu.
+  for(let i=0;i<60;i++){const a=Math.PI*i/60;_dozerTrackPath.push([cy-radius*Math.cos(a),straight/2+radius*Math.sin(a)]);}
+})();
+function _dozerTrackPose(index,offset){
+  const n=_dozerTrackPath.length, p=_dozerTrackPath[(index%n+n)%n];
+  const prev=_dozerTrackPath[(index-1+n)%n], next=_dozerTrackPath[(index+1)%n];
+  const dy=next[0]-prev[0], dz=next[1]-prev[1], len=Math.hypot(dy,dz)||1;
+  const ty=dy/len, tz=dz/len, ny=-tz, nz=ty;
+  return {y:p[0]+ny*offset,z:p[1]+nz*offset,angle:Math.atan2(tz,ty)};
 }
 let _dozerLastX = dozer.position.x, _dozerLastZ = dozer.position.z, _dozerPaintDistance = 0;
 let _dozerGradeDistance = 0;
-const _dozerSoilMat = new T.MeshStandardMaterial({color:0x76502f,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-1});
+const _dozerSoilMat = new T.MeshStandardMaterial({color:lin(0x76502f),roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-1});
 const _dozerSoilGeo = new T.PlaneGeometry(3.35,0.9);
 function _dozerPaintSoil(x,z,yaw){
   const patch = new T.Mesh(_dozerSoilGeo,_dozerSoilMat);
@@ -117,7 +109,7 @@ const bladePivot=new T.Group();
 bladePivot.name='animated-blade-pivot';
 bladePivot.position.set(0,-.20,2.62);
 dozer.add(bladePivot);
-new T.GLTFLoader().load('./assets/models/bulldozer_v1.glb?v=25', gltf=>{
+new T.GLTFLoader().load('./assets/models/bulldozer_v1.glb?v=22', gltf=>{
   const model=gltf.scene;
   model.updateMatrixWorld(true);
   const bladeNames=['blade_curved_face','blade_cutting_edge'];
@@ -128,13 +120,12 @@ new T.GLTFLoader().load('./assets/models/bulldozer_v1.glb?v=25', gltf=>{
       const c=obj.geometry.boundingBox.getCenter(new T.Vector3());
       const match=obj.name.match(/_(L|R)_(\d+)/);
       if(match){
-        const index=Number(match[2]);
-        const type=obj.name.startsWith('track_cleat_')?'cleat':'pad';
-        // Kiekviena trinkelė sukasi apie savo centrą, o kelias paimamas iš GLB.
+        const index=Number(match[2]), isCleat=obj.name.startsWith('track_cleat_');
+        const offset=isCleat?.19:.105, pose=_dozerTrackPose(index*4,offset);
+        // Centruojame geometriją, kad kiekviena trinkelė galėtų suktis apie savo ašį.
         obj.geometry.translate(-c.x,-c.y,-c.z);
         obj.position.copy(c);
-        dozerTrackPathSources[type][match[1]][index]={y:c.y,z:c.z};
-        dozerTrackPads.push({obj,side:match[1],index,type,base:c.clone(),path:null,baseAngle:0});
+        dozerTrackPads.push({obj,side:match[1],index,offset,base:c.clone(),baseAngle:pose.angle});
       }
     }
     if(obj.name==='blade_curved_face'){
@@ -153,24 +144,6 @@ new T.GLTFLoader().load('./assets/models/bulldozer_v1.glb?v=25', gltf=>{
       obj.castShadow=true;obj.receiveShadow=true;
     }
   });
-
-  // Uždaros trajektorijos sudaromos atskirai vikšro trinkelėms ir jų dantims.
-  // Naudojamos visos 60 originalių padėčių – įskaitant tikrąją priekinę arką.
-  for(const type of ['pad','cleat']){
-    for(const side of ['L','R']){
-      const path=dozerTrackPathSources[type][side];
-      if(path.length!==60 || path.filter(Boolean).length!==60){
-        console.warn('Nepilna vikšro trajektorija:',type,side,path.filter(Boolean).length);
-        continue;
-      }
-      for(const p of dozerTrackPads){
-        if(p.type===type && p.side===side){
-          p.path=path;
-          p.baseAngle=_dozerTrackPose(p.index,path).angle;
-        }
-      }
-    }
-  }
 
   // Pilnaviduris įgaubtas kaušas: išorinis ir vidinis paviršiai sujungti šonais,
   // viršumi ir apačia, todėl nelieka kiauro vienpusio lakšto.
@@ -225,11 +198,11 @@ new T.GLTFLoader().load('./assets/models/bulldozer_v1.glb?v=25', gltf=>{
   })();
 
   model.position.y+=.12; // vikšrai remiasi į žemę
-  model.name='bulldozer-model-v25';
+  model.name='bulldozer-model-v22';
   dozer.add(model);
   dozerReady=true;
-  console.info('Buldozerio GLB V25 įkeltas:', model.children.length, 'komponentų');
-  if(typeof toast==='function') toast('Įkeltas naujas buldozerio modelis V25',2200);
+  console.info('Buldozerio GLB V22 įkeltas:', model.children.length, 'komponentų');
+  if(typeof toast==='function') toast('Įkeltas naujas buldozerio modelis V22',2200);
 },undefined,err=>console.error('Buldozerio GLB neįkeltas:',err));
 
 // Įlipus naudojamas esamas žmogeliuko modelis – jis persodinamas į kabiną.
@@ -289,13 +262,11 @@ function driveDozer(dt){
   // Sklandus peilio pakėlimas ir nuleidimas.
   bladeAngle += (bladeTarget-bladeAngle) * Math.min(1, dt*3.8);
   bladePivot.rotation.x = bladeAngle;
-  // Trinkelių poslinkis atitinka realų vikšro kelią; priekinė arka neužleidžiama.
-  // 60 segmentų per ~8,8 m kontūrą – apie 6,8 segmento vienam nuvažiuotam metrui.
-  tmrDozerTrack += dozerSpeed*dt*6.8;
+  // Visos 60 trinkelių kiekvienoje pusėje juda per visą uždarą vikšro kontūrą.
+  tmrDozerTrack += dozerSpeed*dt*2.1;
   for(const p of dozerTrackPads){
-    if(!p.path) continue;
-    const index=((p.index+tmrDozerTrack)%60+60)%60;
-    const pose=_dozerTrackPose(index,p.path);
+    const index=((p.index*4+Math.round(tmrDozerTrack*12))%_dozerTrackPath.length+_dozerTrackPath.length)%_dozerTrackPath.length;
+    const pose=_dozerTrackPose(index,p.offset);
     p.obj.position.set(p.base.x,pose.y,pose.z);
     p.obj.rotation.x=pose.angle-p.baseAngle;
   }

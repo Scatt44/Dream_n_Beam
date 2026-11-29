@@ -1,13 +1,14 @@
 // Namo redaktorius: pasirenkama vieta, forma, durys, langai, stogas ir spalvos.
 'use strict';
-const P=[[],[],[],[],[],[]], H=new T.Group();
+const P=[[],[],[],[],[],[],[],[]], H=new T.Group();
+const houseDim={w:9,d:7};
 H.name='editable-house'; H.position.set(0,0,-12); sc.add(H);
 const houseCfg={shape:'classic',door:'wood',window:'large',roof:'gable',
  wallColor:'#b5523b',doorColor:'#70452c',windowColor:'#8fd0ff',roofColor:'#8f382e'};
 let houseInside=false, housePlaceMode=false;
 const houseParts={walls:new T.Group(),windows:new T.Group(),doors:new T.Group(),roof:new T.Group(),base:new T.Group(),fence:new T.Group(),path:new T.Group()};
 Object.values(houseParts).forEach(g=>H.add(g));
-function houseMat(hex,rough=.82){return new T.MeshStandardMaterial({color:hex,roughness:rough,metalness:0})}
+function houseMat(hex,rough=.82){return new T.MeshStandardMaterial({color:lin(hex),roughness:rough,metalness:0})}
 function houseBox(parent,w,h,d,color,x,y,z,opts={}){
  const m=new T.Mesh(new T.BoxGeometry(w,h,d),houseMat(color));
  m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
@@ -46,7 +47,7 @@ function houseWindow(parent,x,y,z,side){
  if(side)g.rotation.y=Math.PI/2;
  g.userData.s=g.scale.clone();
  g.visible=false;
- P[2].push(g);
+ P[4].push(g);
  return g;
 }
 function houseDoor(){
@@ -95,22 +96,21 @@ function houseDoor(){
 
  g.visible=false;
  g.userData.s=g.scale.clone();
- P[1].push(g);
+ P[3].push(g);
 }
 function houseBuild(){
  Object.values(houseParts).forEach(houseClear);P.forEach(a=>a.length=0);
  const w=houseCfg.shape==='wide'?11:houseCfg.shape==='compact'?7:9;
  const d=houseCfg.shape==='L'?9:7, wallH=3.05, y=.25;
+ houseDim.w=w;houseDim.d=d;
+ if(typeof siteBuild==='function')siteBuild(w,d);
  const wall=houseCfg.wallColor, trim='#e8dfd0';
  const add=(k,parent,o)=>{o.userData.s=o.scale.clone();o.visible=false;P[k].push(o);return o};
  // foundation / floor sections
- for(let x=-w/2;x<w/2;x+=w/3){
-  add(0,houseParts.base,houseBox(houseParts.base,w/3-.04,.28,d,'#8b8982',x+w/6,y-.25,0));
- }
  // four walls as framed, segmented geometry leaves openings for door and windows
  const frontZ=d/2, backZ=-d/2;
  function wallSegment(parent,ww,hh,dd,x,yy,z){
-  const o=houseBox(parent,ww,hh,dd,wall,x,yy,z);add(1,parent,o);return o;
+  const o=houseBox(parent,ww,hh,dd,wall,x,yy,z);add(3,parent,o);return o;
  }
  // Priekinis fasadas sudaromas iš atskirų sienos segmentų.
  // Durų anga lieka atvira nuo grindų iki sąramos; langų angos – nuo palangės iki viršaus.
@@ -143,7 +143,7 @@ function houseBuild(){
  }
  // Corner posts, lintels and wall trim
  for(const x of [-w/2+.12,w/2-.12])for(const z of [-d/2+.12,d/2-.12]){
-  const post=houseBox(houseParts.walls,.22,wallH+.12,.22,trim,x,y-.02,z);add(1,houseParts.walls,post);
+  const post=houseBox(houseParts.walls,.22,wallH+.12,.22,trim,x,y-.02,z);add(3,houseParts.walls,post);
  }
  // Langai įstatomi į priekinės sienos angas (statybų etapas „Langai“).
  for(const wx of [leftWin,rightWin]){
@@ -182,7 +182,7 @@ function houseBuild(){
    geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
    geo.computeVertexNormals();
    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({
-    color:rc,roughness:.82,metalness:0,side:T.DoubleSide
+    color:lin(rc),roughness:.82,metalness:0,side:T.DoubleSide
    }));
    mesh.castShadow=true;mesh.receiveShadow=true;roof.add(mesh);
   }
@@ -220,11 +220,11 @@ function houseBuild(){
    geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
    geo.computeVertexNormals();
    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({
-    color:wall,roughness:.86,side:T.DoubleSide
+    color:lin(wall),roughness:.86,side:T.DoubleSide
    }));
    mesh.castShadow=true;mesh.receiveShadow=true;
    houseParts.walls.add(mesh);
-   mesh.userData.s=mesh.scale.clone();mesh.visible=false;P[1].push(mesh);
+   mesh.userData.s=mesh.scale.clone();mesh.visible=false;P[3].push(mesh);
   }
   addSideGable(-w/2);
   addSideGable(w/2);
@@ -234,15 +234,15 @@ function houseBuild(){
  // ankstesnėje geometrijoje kirsdavosi su stogo šlaitu.
  // Fence and path remain available as the later construction stages.
  for(let x=-10;x<=10;x+=2){
-  const post=houseBox(houseParts.fence,.18,1.15,.18,'#c8955a',x,.0,-7);add(4,houseParts.fence,post);
-  if(x<10){const rail=houseBox(houseParts.fence,1.8,.12,.10,'#d9aa6e',x+1,.35,-7);add(4,houseParts.fence,rail);}
+  const post=houseBox(houseParts.fence,.18,1.15,.18,'#c8955a',x,.0,-7);add(6,houseParts.fence,post);
+  if(x<10){const rail=houseBox(houseParts.fence,1.8,.12,.10,'#d9aa6e',x+1,.35,-7);add(6,houseParts.fence,rail);}
  }
  for(let z=-6;z<=8;z+=2){
-  const post=houseBox(houseParts.fence,.18,1.15,.18,'#c8955a',10,.0,z);add(4,houseParts.fence,post);
-  if(z<8){const rail=houseBox(houseParts.fence,.10,.12,1.8,'#d9aa6e',10,.35,z+1);add(4,houseParts.fence,rail);}
+  const post=houseBox(houseParts.fence,.18,1.15,.18,'#c8955a',10,.0,z);add(6,houseParts.fence,post);
+  if(z<8){const rail=houseBox(houseParts.fence,.10,.12,1.8,'#d9aa6e',10,.35,z+1);add(6,houseParts.fence,rail);}
  }
  for(let z=-6;z<=8;z+=.85){
-  const tile=houseBox(houseParts.path,.8,.08,.75,'#bdb7ad',-.45,-.02,z);add(5,houseParts.path,tile);
+  const tile=houseBox(houseParts.path,.8,.08,.75,'#bdb7ad',-.45,-.02,z);add(7,houseParts.path,tile);
  }
  // L extension creates a visibly different footprint
  if(houseCfg.shape==='L'){
@@ -250,12 +250,13 @@ function houseBuild(){
   houseBox(wing,w*.52,wallH,.25,wall,-w*.24,y,-d*.42);
   houseBox(wing,.25,wallH,d*.55,wall,-w*.5,y,-d*.7);
   houseBox(wing,w*.52,.2,d*.55,rc,-w*.24,y+wallH,-d*.7);
-  houseParts.walls.add(wing);wing.visible=false;wing.userData.s=wing.scale.clone();P[1].push(wing);
+  houseParts.walls.add(wing);wing.visible=false;wing.userData.s=wing.scale.clone();P[3].push(wing);
  }
- houseParts.roof.visible=false;houseParts.roof.userData.s=houseParts.roof.scale.clone();P[3].push(houseParts.roof);
+ houseParts.roof.visible=false;houseParts.roof.userData.s=houseParts.roof.scale.clone();P[5].push(houseParts.roof);
  H.updateMatrixWorld(true);
 }
 function prog(k,p){
+ if(k<3){if(typeof siteProg==='function')siteProg(k,p);return;}
  const a=P[k],n=a.length;
  a.forEach((o,i)=>{const l=cl(p*n-i,0,1);o.visible=l>0;o.scale.set(o.userData.s.x,o.userData.s.y*l,o.userData.s.z)});
 }
