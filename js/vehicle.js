@@ -35,6 +35,7 @@ dozer.name = 'tracked-bulldozer';
 dozer.position.set(-9, typeof terrainHeight==='function'?terrainHeight(-9,5):0, 5);
 sc.add(dozer);
 let inDozer = false, dozerSpeed = 0, dozerHeading = 0, bladeRaised = true;
+let bladeTarget = 0.30, bladeAngle = 0.30, dozerTrackPads = [], tmrDozerTrack = 0;
 let _dozerLastX = dozer.position.x, _dozerLastZ = dozer.position.z, _dozerPaintDistance = 0;
 const _dozerSoilMat = new T.MeshStandardMaterial({color:0x76502f,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-1});
 const _dozerSoilGeo = new T.PlaneGeometry(3.35,0.9);
@@ -79,7 +80,13 @@ new T.GLTFLoader().load('assets/models/bulldozer_v1.glb', gltf=>{
   const bladeNames=['blade_curved_face','blade_cutting_edge'];
   model.traverse(obj=>{
     if(!obj.isMesh) return;
-    if(bladeNames.some(n=>obj.name===n)||obj.name.startsWith('blade_bolt_')){
+    if(obj.name.startsWith('track_pad_') || obj.name.startsWith('track_cleat_')){
+      obj.geometry.computeBoundingBox();
+      const c=obj.geometry.boundingBox.getCenter(new T.Vector3());
+      const match=obj.name.match(/_(L|R)_(\d+)/);
+      if(match) dozerTrackPads.push({obj, side:match[1], index:Number(match[2]), base:c.clone()});
+    }
+    if(bladeNames.some(n=>obj.name===n)||obj.name.startsWith('blade_')){
       const geo=obj.geometry.clone();
       geo.applyMatrix4(obj.matrixWorld);
       geo.translate(0,0,-2.62);
@@ -102,7 +109,7 @@ function enterDozer(){
     if(!dozerReady || Math.hypot(ch.position.x-dozer.position.x,ch.position.z-dozer.position.z)>5.2) return;
     inCar=false; spd=0; inDozer=true; dozerSpeed=0; _dozerLastX=dozer.position.x; _dozerLastZ=dozer.position.z; _dozerPaintDistance=0;
     if(ch.parent) ch.parent.remove(ch);
-    dozer.add(ch); ch.position.set(0,2.02,-.72); ch.scale.setScalar(.72); ch.rotation.set(0,Math.PI,0); ch.visible=true; lL.rotation.x=-1.0; lR.rotation.x=-1.0; aL.rotation.x=-.35; aR.rotation.x=-.35; $('dozerEnter').hidden=true;
+    dozer.add(ch); ch.position.set(0,2.02,.78); ch.scale.setScalar(.72); ch.rotation.set(0,0,0); ch.visible=true; lL.rotation.x=1.0; lR.rotation.x=1.0; aL.rotation.x=.48; aR.rotation.x=.48; $('dozerEnter').hidden=true;
     $('pn').hidden=true; $('ev').hidden=true; $('cc').hidden=true;
     $('dozerControls').hidden=false; $('bb').style.display='none';
     toast('Buldozeris: važiuok vairalazde arba WASD. Kaušas: R / F.',3500);
@@ -117,7 +124,7 @@ function enterDozer(){
 }
 function setDozerBlade(up){
   bladeRaised=up;
-  bladePivot.rotation.x=up?-.10:.20;
+  bladeTarget=up?0.30:-0.08;
   toast(up?'Kaušas pakeltas':'Kaušas nuleistas',1300);
 }
 $('dozerEnter').onclick=enterDozer;
@@ -149,6 +156,23 @@ function driveDozer(dt){
   dozer.position.y=typeof terrainHeight==='function'?terrainHeight(dozer.position.x,dozer.position.z):0;
   dozer.rotation.y=dozerHeading;
   dozerOb[0]=dozer.position.x;dozerOb[1]=dozer.position.z;
+  // Sklandus peilio pakėlimas ir nuleidimas.
+  bladeAngle += (bladeTarget-bladeAngle) * Math.min(1, dt*3.8);
+  bladePivot.rotation.x = bladeAngle;
+  // Vikšro trinkelės juda aplink uždarą grandinės kontūrą.
+  const loop=[];
+  const addLine=(a,b,n)=>{for(let i=0;i<n;i++){const t=i/n;loop.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}};
+  const cy=.73, radius=.58, straight=2.25, cz=0;
+  addLine([cy+radius,cz+straight/2],[cy+radius,cz-straight/2],40);
+  for(let i=0;i<48;i++){const t=-Math.PI/2+Math.PI*i/48;loop.push([cy+radius*Math.cos(t),cz-straight/2-radius*Math.sin(t)]);}
+  addLine([cy-radius,cz-straight/2],[cy-radius,cz+straight/2],40);
+  for(let i=0;i<48;i++){const t=Math.PI/2+Math.PI*i/48;loop.push([cy+radius*Math.cos(t),cz+straight/2-radius*Math.sin(t)]);}
+  tmrDozerTrack += dozerSpeed*dt*2.1;
+  for(const p of dozerTrackPads){
+    const k=((p.index*3+Math.round(tmrDozerTrack*12))%loop.length+loop.length)%loop.length;
+    const q=loop[k];
+    p.obj.position.set(0,q[0]-p.base.y,q[1]-p.base.z);
+  }
   if(!Object.keys(dr).length){
     const df=((dozerHeading+Math.PI-yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
     yaw+=df*Math.min(1,dt*1.5);
