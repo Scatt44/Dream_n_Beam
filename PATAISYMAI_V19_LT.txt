@@ -1,0 +1,7 @@
+V19 – TERENAS, AUTOMOBILIS IR BULDOZERIO GLB
+1. Grąžintas nelygus reljefas: žemė turi kalvas ir įdubas. Aukščio reikšmės įrašomos į plokštumos Z koordinates (po jos pasukimo), kad reljefas iš tiesų būtų 3D.
+2. Nuleidus buldozerio peilį ir važiuojant, pravažiuota vieta išlyginama iki nulio aukščio ir padengiama ruda grunto juosta.
+3. Automobilis vėl naudoja visą originalų suv_v1.glb scenos mazgų medį ir jo transformacijas; nebekopijuojamos geometrijos su prarastais GLB transformais. Automobilio kėbulas ir ratai laikomi virš žemės.
+4. Buldozeris įkeliamas iš atskiro assets/models/bulldozer_v1.glb failo. Modelyje yra variklio gaubtas, kabina su stiklais, vikšrų grandinės ir trinkelės, važiuoklės ritinėliai, hidraulinės svirtys ir plieninis peilis.
+5. Sutvarkytas žaidimo ciklas: įlipimo mygtukas rodomas tik įkėlus GLB ir priėjus prie buldozerio; kamera seka buldozerį; vairuojant žmogeliuko ėjimo animacija neišardo sėdėjimo pozos.
+6. Service Worker cache atnaujintas į v19 ir įtraukia buldozerio GLB failą.

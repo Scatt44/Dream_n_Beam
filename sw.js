@@ -1,7 +1,7 @@
 // Saugus vietinių žaidimo failų talpinimas.
 // Kryžminės kilmės užklausos (pvz., CDN bibliotekos) nekaupiamos ir neperimamos.
 'use strict';
-const CACHE = 'namas-secure-v18-dozer-soil';
+const CACHE = 'namas-secure-v19-terrain-glb';
 const CORE = [
   './', 'index.html', 'css/style.css', 'manifest.json', 'js/boot.js',
   'js/core.js', 'js/world.js', 'js/nature.js', 'js/house.js', 'js/character.js', 'js/input.js',
@@ -12,7 +12,7 @@ const CORE = [
   'assets/models/nature/flowers.glb', 'assets/models/nature/berry-bush.glb',
   'assets/models/nature/mossy-rock.glb', 'assets/models/nature/mushroom.glb',
   'assets/models/nature/stump.glb',
-  'assets/models/player/human_v9.glb', 'assets/models/suv_v1.glb'
+  'assets/models/player/human_v9.glb', 'assets/models/suv_v1.glb', 'assets/models/bulldozer_v1.glb'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
