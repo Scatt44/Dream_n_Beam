@@ -92,5 +92,6 @@ const path = new T.Mesh(new T.PlaneGeometry(3.2, 18), worldMat(0xa99b82));
 path.name = 'building-path';
 path.rotation.x = -Math.PI / 2;
 path.position.set(0, 0.009, -1);
+path.visible = false; // V12: paslepiamas ilgas šviesus stačiakampis ant žemės.
 path.receiveShadow = true;
 sc.add(path);
