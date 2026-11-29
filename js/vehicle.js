@@ -36,6 +36,22 @@ dozer.position.set(-9, typeof terrainHeight==='function'?terrainHeight(-9,5):0, 
 sc.add(dozer);
 let inDozer = false, dozerSpeed = 0, dozerHeading = 0, bladeRaised = true;
 let bladeTarget = 0.30, bladeAngle = 0.30, dozerTrackPads = [], tmrDozerTrack = 0;
+// Vikšro kontūras: 60 vienodų padėčių viršutinei, galinei, apatinei ir priekinei daliai.
+const _dozerTrackPath=[];
+(()=>{
+  const cy=.73, radius=.58, straight=2.25;
+  for(let i=0;i<60;i++) _dozerTrackPath.push([cy+radius,straight/2-straight*i/60]);
+  for(let i=0;i<60;i++){const a=Math.PI*i/60;_dozerTrackPath.push([cy+radius*Math.cos(a),-straight/2-radius*Math.sin(a)]);}
+  for(let i=0;i<60;i++) _dozerTrackPath.push([cy-radius,-straight/2+straight*i/60]);
+  for(let i=0;i<60;i++){const a=Math.PI+Math.PI*i/60;_dozerTrackPath.push([cy+radius*Math.cos(a),straight/2+radius*Math.sin(a)]);}
+})();
+function _dozerTrackPose(index,offset){
+  const n=_dozerTrackPath.length, p=_dozerTrackPath[(index%n+n)%n];
+  const prev=_dozerTrackPath[(index-1+n)%n], next=_dozerTrackPath[(index+1)%n];
+  const dy=next[0]-prev[0], dz=next[1]-prev[1], len=Math.hypot(dy,dz)||1;
+  const ty=dy/len, tz=dz/len, ny=-tz, nz=ty;
+  return {y:p[0]+ny*offset,z:p[1]+nz*offset,angle:Math.atan2(tz,ty)};
+}
 let _dozerLastX = dozer.position.x, _dozerLastZ = dozer.position.z, _dozerPaintDistance = 0;
 const _dozerSoilMat = new T.MeshStandardMaterial({color:0x76502f,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-1});
 const _dozerSoilGeo = new T.PlaneGeometry(3.35,0.9);
@@ -47,10 +63,19 @@ function _dozerPaintSoil(x,z,yaw){
   patch.receiveShadow=false; patch.castShadow=false; patch.renderOrder=2;
   patch.name='dozer-levelled-brown-soil'; sc.add(patch);
 }
-function _dozerProcessGround(x,z){
-  // Medžiai, akmenys ir augalai pašalinami per visą vikšrų plotį.
-  if(typeof _natureEraseNear==='function') _natureEraseNear(x,z,2.45);
-  if(!bladeRaised && typeof flattenTerrainAt==='function') flattenTerrainAt(x,z,2.05);
+function _dozerProcessGround(x,z,yaw){
+  // Augmenija pašalinama prieš peilį ir per visą vikšrų plotį.
+  const fx=x+Math.sin(yaw)*2.45, fz=z+Math.cos(yaw)*2.45;
+  if(typeof _natureEraseNear==='function'){
+    _natureEraseNear(x,z,2.65);
+    _natureEraseNear(fx,fz,2.35);
+  }
+  if(!bladeRaised && typeof flattenTerrainAt==='function'){
+    // Lyginimas vyksta ir ant kalno: išlaikomas esamas buldozerio darbo aukštis.
+    const grade=Number.isFinite(dozer.position.y)?dozer.position.y:0;
+    // Vienas platus darbinis plotas dengia vikšrus ir priekinį peilį.
+    flattenTerrainAt(fx,fz,3.65,grade);
+  }
 }
 function _dozerMarkTravelled(x,z,yaw,paint){
   const dx=x-_dozerLastX, dz=z-_dozerLastZ;
@@ -72,7 +97,7 @@ obs.push(dozerOb);
 let dozerReady=false;
 const bladePivot=new T.Group();
 bladePivot.name='animated-blade-pivot';
-bladePivot.position.set(0,.12,2.62);
+bladePivot.position.set(0,-.20,2.62);
 dozer.add(bladePivot);
 new T.GLTFLoader().load('assets/models/bulldozer_v1.glb', gltf=>{
   const model=gltf.scene;
@@ -84,7 +109,14 @@ new T.GLTFLoader().load('assets/models/bulldozer_v1.glb', gltf=>{
       obj.geometry.computeBoundingBox();
       const c=obj.geometry.boundingBox.getCenter(new T.Vector3());
       const match=obj.name.match(/_(L|R)_(\d+)/);
-      if(match) dozerTrackPads.push({obj, side:match[1], index:Number(match[2]), base:c.clone()});
+      if(match){
+        const index=Number(match[2]), isCleat=obj.name.startsWith('track_cleat_');
+        const offset=isCleat?.19:.105, pose=_dozerTrackPose(index*4,offset);
+        // Centruojame geometriją, kad kiekviena trinkelė galėtų suktis apie savo ašį.
+        obj.geometry.translate(-c.x,-c.y,-c.z);
+        obj.position.copy(c);
+        dozerTrackPads.push({obj,side:match[1],index,offset,base:c.clone(),baseAngle:pose.angle});
+      }
     }
     if(bladeNames.some(n=>obj.name===n)||obj.name.startsWith('blade_')){
       const geo=obj.geometry.clone();
@@ -150,7 +182,7 @@ function driveDozer(dt){
   const blocked=Math.hypot(nx-car.position.x,nz-car.position.z)<(dozerOb[2]+carOb[2]+.15);
   if(!blocked){
     dozer.position.x=nx;dozer.position.z=nz;
-    _dozerProcessGround(nx,nz);
+    _dozerProcessGround(nx,nz,dozerHeading);
     _dozerMarkTravelled(nx,nz,dozerHeading,!bladeRaised&&Math.abs(dozerSpeed)>.2);
   }else dozerSpeed=0;
   dozer.position.y=typeof terrainHeight==='function'?terrainHeight(dozer.position.x,dozer.position.z):0;
@@ -159,19 +191,13 @@ function driveDozer(dt){
   // Sklandus peilio pakėlimas ir nuleidimas.
   bladeAngle += (bladeTarget-bladeAngle) * Math.min(1, dt*3.8);
   bladePivot.rotation.x = bladeAngle;
-  // Vikšro trinkelės juda aplink uždarą grandinės kontūrą.
-  const loop=[];
-  const addLine=(a,b,n)=>{for(let i=0;i<n;i++){const t=i/n;loop.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}};
-  const cy=.73, radius=.58, straight=2.25, cz=0;
-  addLine([cy+radius,cz+straight/2],[cy+radius,cz-straight/2],40);
-  for(let i=0;i<48;i++){const t=-Math.PI/2+Math.PI*i/48;loop.push([cy+radius*Math.cos(t),cz-straight/2-radius*Math.sin(t)]);}
-  addLine([cy-radius,cz-straight/2],[cy-radius,cz+straight/2],40);
-  for(let i=0;i<48;i++){const t=Math.PI/2+Math.PI*i/48;loop.push([cy+radius*Math.cos(t),cz+straight/2-radius*Math.sin(t)]);}
+  // Visos 60 trinkelių kiekvienoje pusėje juda per visą uždarą vikšro kontūrą.
   tmrDozerTrack += dozerSpeed*dt*2.1;
   for(const p of dozerTrackPads){
-    const k=((p.index*3+Math.round(tmrDozerTrack*12))%loop.length+loop.length)%loop.length;
-    const q=loop[k];
-    p.obj.position.set(0,q[0]-p.base.y,q[1]-p.base.z);
+    const index=((p.index*4+Math.round(tmrDozerTrack*12))%_dozerTrackPath.length+_dozerTrackPath.length)%_dozerTrackPath.length;
+    const pose=_dozerTrackPose(index,p.offset);
+    p.obj.position.set(p.base.x,pose.y,pose.z);
+    p.obj.rotation.x=pose.angle-p.baseAngle;
   }
   if(!Object.keys(dr).length){
     const df=((dozerHeading+Math.PI-yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;

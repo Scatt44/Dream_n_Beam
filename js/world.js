@@ -15,28 +15,31 @@ function terrainHeight(x,z){
   let h=_terrainBaseHeight(x,z);
   for(const zone of _terrainFlattenZones){
     const d=Math.hypot(x-zone.x,z-zone.z);
-    const inner=zone.r;
+    const inner=zone.r, target=Number.isFinite(zone.height)?zone.height:0;
     const outer=zone.r+2.8;
-    if(d<=inner) h=0;
+    if(d<=inner) h=target;
     else if(d<outer){
       const t=(d-inner)/(outer-inner);
       const smooth=t*t*(3-2*t);
-      h*=smooth;
+      h=target+(h-target)*smooth;
     }
   }
   return h;
 }
-function flattenTerrainAt(x,z,radius=2.35){
-  let zone=_terrainFlattenZones.find(q=>Math.hypot(q.x-x,q.z-z)<q.r*.72);
-  if(zone){zone.x=zone.x*.55+x*.45;zone.z=zone.z*.55+z*.45;zone.r=Math.max(zone.r,radius);}
-  else _terrainFlattenZones.push({x,z,r:radius});
-  if(_terrainFlattenZones.length>500) _terrainFlattenZones.splice(0,100);
-  const pos=gr.geometry.attributes.position;
-  const n=pos.count;
+function flattenTerrainAt(x,z,radius=2.35,targetHeight=0){
+  targetHeight=Number.isFinite(targetHeight)?targetHeight:0;
+  let zone=_terrainFlattenZones.find(q=>Math.hypot(q.x-x,q.z-z)<q.r*.78);
+  if(zone){
+    zone.x=zone.x*.55+x*.45; zone.z=zone.z*.55+z*.45;
+    zone.r=Math.max(zone.r,radius);
+    zone.height=Number.isFinite(zone.height)?zone.height*.75+targetHeight*.25:targetHeight;
+  }else _terrainFlattenZones.push({x,z,r:radius,height:targetHeight});
+  if(_terrainFlattenZones.length>700) _terrainFlattenZones.splice(0,140);
+  // Tankus paviršiaus tinklelis leidžia lyginti ir statesnes kalno vietas.
+  const pos=gr.geometry.attributes.position, n=pos.count, reach=radius+3.0;
   for(let i=0;i<n;i++){
-    const lx=pos.getX(i), lz=-pos.getY(i);
-    const wx=lx, wz=lz;
-    if(Math.abs(wx-x)>radius+3.1||Math.abs(wz-z)>radius+3.1) continue;
+    const wx=pos.getX(i), wz=-pos.getY(i);
+    if(Math.abs(wx-x)>reach||Math.abs(wz-z)>reach) continue;
     pos.setZ(i,terrainHeight(wx,wz)+.025);
   }
   pos.needsUpdate=true;
@@ -53,7 +56,7 @@ function makeGroundTexture(){
 }
 function worldMat(color,roughness=1){return new T.MeshStandardMaterial({color,roughness,metalness:0})}
 const groundMaterial=new T.MeshStandardMaterial({map:makeGroundTexture(),color:0xffffff,roughness:1,metalness:0});
-const groundGeo=new T.PlaneGeometry(300,300,180,180);
+const groundGeo=new T.PlaneGeometry(300,300,240,240);
 const gp=groundGeo.attributes.position;
 for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=-gp.getY(i);gp.setZ(i,terrainHeight(x,z)+.025)}
 gp.needsUpdate=true;groundGeo.computeVertexNormals();
