@@ -1,0 +1,13 @@
+NAUJA V11 – NAMO REDAKTORIUS
+
+- Mygtukas „Namas“ atidaro namo išvaizdos nustatymus.
+- Galima keisti namo vietą: pasirink „Pasirinkti namo vietą“ ir bakstelėk žemę.
+- Namo formos: klasikinė, plati, kompaktiška ir L formos.
+- Durys: medinės, stiklinės arba dvigubos.
+- Langai: dideli, su rėmeliais, maži arba panoraminiai.
+- Stogai: dvišlaitis, keturšlaitis arba plokščias.
+- Atskirai keičiamos sienų, durų, langų ir stogo spalvos.
+- Priėjus prie namo atsiranda „Įeiti į namą“. Vidaus režime paslepiamas stogas ir priekinė siena, matomas veikėjas.
+- Atskiras stačiakampis sklypo paviršius paslėptas.
+
+Esama statybų, veikėjo ir automobilio logika palikta projekte.

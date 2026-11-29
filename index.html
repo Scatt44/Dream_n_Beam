@@ -19,6 +19,23 @@
   <button class="ui" id="bb">🔨 Statyti</button>
   <button class="ui" id="ev" hidden>🚙 Įlipti</button>
   <button class="ui" id="cc" hidden>🎨 Spalva</button>
+  <button class="ui" id="houseEdit">🏠 Namas</button>
+  <button class="ui" id="houseInside" hidden>🚪 Įeiti į namą</button>
+  <button class="ui" id="houseOutside" hidden>Išeiti iš namo</button>
+  <div class="ui" id="housePanel" hidden>
+    <div class="h"><b>Namo išvaizda ir vieta</b><button id="houseClose">✕</button></div>
+    <div class="l">Namo forma</div><select id="houseShape"><option value="classic">Klasikinis</option><option value="wide">Platus</option><option value="compact">Kompaktiškas</option><option value="L">L formos</option></select>
+    <div class="l">Durų tipas</div><select id="doorType"><option value="wood">Medinės</option><option value="glass">Su stiklu</option><option value="double">Dvigubos</option></select>
+    <div class="l">Langų tipas</div><select id="windowType"><option value="large">Dideli</option><option value="classic">Su rėmeliais</option><option value="small">Maži</option><option value="panoramic">Panoraminiai</option></select>
+    <div class="l">Stogo tipas</div><select id="roofType"><option value="gable">Dvišlaitis</option><option value="hip">Keturšlaitis</option><option value="flat">Plokščias</option></select>
+    <div class="l">Spalvos</div>
+    <label>Sienos <input type="color" id="wallColor"></label>
+    <label>Durys <input type="color" id="doorColor"></label>
+    <label>Langai <input type="color" id="windowColor"></label>
+    <label>Stogas <input type="color" id="roofColor"></label>
+    <button id="houseMove">📍 Pasirinkti namo vietą</button>
+    <p id="houseMoveHint">Pasirink vietą, tada bakstelėk žemę.</p>
+  </div>
   <button class="ui" id="dn">🌙</button>
   <div class="ui" id="toast"></div>
   <div class="ui" id="pn" hidden>
