@@ -2,6 +2,16 @@
 'use strict';
 const obs = [];
 const _terrainFlattenZones = [];
+const _terrainZoneBuckets = new Map();
+function _terrainZoneBucketKey(x,z){return Math.floor(x/8)+','+Math.floor(z/8);}
+function _terrainRebuildZoneBuckets(){
+  _terrainZoneBuckets.clear();
+  for(const zone of _terrainFlattenZones){
+    const key=_terrainZoneBucketKey(zone.x,zone.z);
+    if(!_terrainZoneBuckets.has(key)) _terrainZoneBuckets.set(key,[]);
+    _terrainZoneBuckets.get(key).push(zone);
+  }
+}
 function _terrainBaseHeight(x,z){
   // Broad natural hills plus smaller rolling undulations.
   if(Math.abs(x)<8.5 && z>-19.5 && z<-5.0) return 0; // level building plot
@@ -13,30 +23,40 @@ function _terrainBaseHeight(x,z){
 }
 function terrainHeight(x,z){
   let h=_terrainBaseHeight(x,z);
-  for(const zone of _terrainFlattenZones){
-    const d=Math.hypot(x-zone.x,z-zone.z);
-    const inner=zone.r, target=Number.isFinite(zone.height)?zone.height:0;
-    const outer=zone.r+2.8;
-    if(d<=inner) h=target;
-    else if(d<outer){
-      const t=(d-inner)/(outer-inner);
-      const smooth=t*t*(3-2*t);
-      h=target+(h-target)*smooth;
+  // Kiekvienas pravažiavimas palieka atskirą lyginimo lopą.
+  // Naujesni lopai švelniai koreguoja ankstesnius, todėl kelias gali sekti kalno reljefą.
+  const cx=Math.floor(x/8), cz=Math.floor(z/8);
+  for(let bx=cx-1;bx<=cx+1;bx++) for(let bz=cz-1;bz<=cz+1;bz++){
+    const bucket=_terrainZoneBuckets.get(bx+','+bz);
+    if(!bucket) continue;
+    for(const zone of bucket){
+      const d=Math.hypot(x-zone.x,z-zone.z);
+      const inner=zone.r, target=Number.isFinite(zone.height)?zone.height:0;
+      const outer=zone.r+2.0;
+      if(d<=inner) h=target;
+      else if(d<outer){
+        const t=(d-inner)/(outer-inner);
+        const smooth=t*t*(3-2*t);
+        h=target+(h-target)*smooth;
+      }
     }
   }
   return h;
 }
 function flattenTerrainAt(x,z,radius=2.35,targetHeight=0){
   targetHeight=Number.isFinite(targetHeight)?targetHeight:0;
-  let zone=_terrainFlattenZones.find(q=>Math.hypot(q.x-x,q.z-z)<q.r*.78);
-  if(zone){
-    zone.x=zone.x*.55+x*.45; zone.z=zone.z*.55+z*.45;
-    zone.r=Math.max(zone.r,radius);
-    zone.height=Number.isFinite(zone.height)?zone.height*.75+targetHeight*.25:targetHeight;
-  }else _terrainFlattenZones.push({x,z,r:radius,height:targetHeight});
-  if(_terrainFlattenZones.length>700) _terrainFlattenZones.splice(0,140);
-  // Tankus paviršiaus tinklelis leidžia lyginti ir statesnes kalno vietas.
-  const pos=gr.geometry.attributes.position, n=pos.count, reach=radius+3.0;
+  // Nejudiname vieno seno zonos centro: atskiri lopai padengia visą buldozerio kelią.
+  const zone={x,z,r:radius,height:targetHeight};
+  _terrainFlattenZones.push(zone);
+  const key=_terrainZoneBucketKey(x,z);
+  if(!_terrainZoneBuckets.has(key)) _terrainZoneBuckets.set(key,[]);
+  _terrainZoneBuckets.get(key).push(zone);
+  if(_terrainFlattenZones.length>2200){
+    _terrainFlattenZones.splice(0,300);
+    _terrainRebuildZoneBuckets();
+  }
+  // Atnaujiname tik vietinę tinklo dalį, bet visą peilio darbinį plotį.
+  const pos=gr.geometry.attributes.position, n=pos.count, reach=radius+2.2;
   for(let i=0;i<n;i++){
     const wx=pos.getX(i), wz=-pos.getY(i);
     if(Math.abs(wx-x)>reach||Math.abs(wz-z)>reach) continue;
@@ -56,7 +76,7 @@ function makeGroundTexture(){
 }
 function worldMat(color,roughness=1){return new T.MeshStandardMaterial({color,roughness,metalness:0})}
 const groundMaterial=new T.MeshStandardMaterial({map:makeGroundTexture(),color:0xffffff,roughness:1,metalness:0});
-const groundGeo=new T.PlaneGeometry(300,300,240,240);
+const groundGeo=new T.PlaneGeometry(300,300,360,360);
 const gp=groundGeo.attributes.position;
 for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=-gp.getY(i);gp.setZ(i,terrainHeight(x,z)+.025)}
 gp.needsUpdate=true;groundGeo.computeVertexNormals();

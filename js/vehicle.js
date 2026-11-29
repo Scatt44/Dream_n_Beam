@@ -53,6 +53,7 @@ function _dozerTrackPose(index,offset){
   return {y:p[0]+ny*offset,z:p[1]+nz*offset,angle:Math.atan2(tz,ty)};
 }
 let _dozerLastX = dozer.position.x, _dozerLastZ = dozer.position.z, _dozerPaintDistance = 0;
+let _dozerGradeDistance = 0;
 const _dozerSoilMat = new T.MeshStandardMaterial({color:0x76502f,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-1});
 const _dozerSoilGeo = new T.PlaneGeometry(3.35,0.9);
 function _dozerPaintSoil(x,z,yaw){
@@ -63,18 +64,24 @@ function _dozerPaintSoil(x,z,yaw){
   patch.receiveShadow=false; patch.castShadow=false; patch.renderOrder=2;
   patch.name='dozer-levelled-brown-soil'; sc.add(patch);
 }
-function _dozerProcessGround(x,z,yaw){
-  // Augmenija pašalinama prieš peilį ir per visą vikšrų plotį.
+function _dozerProcessGround(x,z,yaw,travelDistance=0){
+  // Augmenija pašalinama tiek po vikšrais, tiek prieš peilį.
   const fx=x+Math.sin(yaw)*2.45, fz=z+Math.cos(yaw)*2.45;
   if(typeof _natureEraseNear==='function'){
-    _natureEraseNear(x,z,2.65);
-    _natureEraseNear(fx,fz,2.35);
+    _natureEraseNear(x,z,2.75);
+    _natureEraseNear(fx,fz,2.75);
   }
   if(!bladeRaised && typeof flattenTerrainAt==='function'){
-    // Lyginimas vyksta ir ant kalno: išlaikomas esamas buldozerio darbo aukštis.
-    const grade=Number.isFinite(dozer.position.y)?dozer.position.y:0;
-    // Vienas platus darbinis plotas dengia vikšrus ir priekinį peilį.
-    flattenTerrainAt(fx,fz,3.65,grade);
+    _dozerGradeDistance += travelDistance;
+    // Lyginimo lopai dedami kas ~0,45 m, todėl nelieka tarpų pravažiavime.
+    if(_dozerGradeDistance>=.45){
+      const grade=Number.isFinite(dozer.position.y)?dozer.position.y:0;
+      // Peilio plotis padengiamas plačia zona priešais buldozerį.
+      flattenTerrainAt(fx,fz,2.65,grade);
+      _dozerGradeDistance=0;
+    }
+  }else{
+    _dozerGradeDistance=0;
   }
 }
 function _dozerMarkTravelled(x,z,yaw,paint){
@@ -99,7 +106,7 @@ const bladePivot=new T.Group();
 bladePivot.name='animated-blade-pivot';
 bladePivot.position.set(0,-.20,2.62);
 dozer.add(bladePivot);
-new T.GLTFLoader().load('assets/models/bulldozer_v1.glb', gltf=>{
+new T.GLTFLoader().load('./assets/models/bulldozer_v1.glb?v=22', gltf=>{
   const model=gltf.scene;
   model.updateMatrixWorld(true);
   const bladeNames=['blade_curved_face','blade_cutting_edge'];
@@ -131,15 +138,18 @@ new T.GLTFLoader().load('assets/models/bulldozer_v1.glb', gltf=>{
     }
   });
   model.position.y+=.12; // vikšrai remiasi į žemę
+  model.name='bulldozer-model-v22';
   dozer.add(model);
   dozerReady=true;
+  console.info('Buldozerio GLB V22 įkeltas:', model.children.length, 'komponentų');
+  if(typeof toast==='function') toast('Įkeltas naujas buldozerio modelis V22',2200);
 },undefined,err=>console.error('Buldozerio GLB neįkeltas:',err));
 
 // Įlipus naudojamas esamas žmogeliuko modelis – jis persodinamas į kabiną.
 function enterDozer(){
   if(!inDozer){
     if(!dozerReady || Math.hypot(ch.position.x-dozer.position.x,ch.position.z-dozer.position.z)>5.2) return;
-    inCar=false; spd=0; inDozer=true; dozerSpeed=0; _dozerLastX=dozer.position.x; _dozerLastZ=dozer.position.z; _dozerPaintDistance=0;
+    inCar=false; spd=0; inDozer=true; dozerSpeed=0; _dozerLastX=dozer.position.x; _dozerLastZ=dozer.position.z; _dozerPaintDistance=0; _dozerGradeDistance=0;
     if(ch.parent) ch.parent.remove(ch);
     dozer.add(ch); ch.position.set(0,2.02,.78); ch.scale.setScalar(.72); ch.rotation.set(0,0,0); ch.visible=true; lL.rotation.x=1.0; lR.rotation.x=1.0; aL.rotation.x=.48; aR.rotation.x=.48; $('dozerEnter').hidden=true;
     $('pn').hidden=true; $('ev').hidden=true; $('cc').hidden=true;
@@ -181,8 +191,9 @@ function driveDozer(dt){
   // Transporto priemonės lieka kieta kliūtis; gamtos objektai buldozeriui netrukdo.
   const blocked=Math.hypot(nx-car.position.x,nz-car.position.z)<(dozerOb[2]+carOb[2]+.15);
   if(!blocked){
+    const stepDistance=Math.hypot(nx-dozer.position.x,nz-dozer.position.z);
     dozer.position.x=nx;dozer.position.z=nz;
-    _dozerProcessGround(nx,nz,dozerHeading);
+    _dozerProcessGround(nx,nz,dozerHeading,stepDistance);
     _dozerMarkTravelled(nx,nz,dozerHeading,!bladeRaised&&Math.abs(dozerSpeed)>.2);
   }else dozerSpeed=0;
   dozer.position.y=typeof terrainHeight==='function'?terrainHeight(dozer.position.x,dozer.position.z):0;
