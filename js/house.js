@@ -44,7 +44,7 @@ function houseWindow(parent,x,y,z,side){
  if(side)g.rotation.y=Math.PI/2;
  // Langų grupė registruojama statybų progresui (nepriklauso houseBuild lokaliai funkcijai).
  g.userData.s=g.scale.clone();
- g.visible=false;
+ g.visible=true;
  P[2].push(g);
 }
 function houseDoor(){
@@ -52,20 +52,20 @@ function houseDoor(){
 
  const col=houseCfg.doorColor;
  if(houseCfg.door==='double'){
-  houseBox(g,.92,2.15,.16,col,-.48,0,3.13);houseBox(g,.92,2.15,.16,col,.48,0,3.13);
-  houseBox(g,.08,2.1,.08,'#d8b77a',0,0,3.02);
+  houseBox(g,.92,2.15,.16,col,-.48,.25,3.50);houseBox(g,.92,2.15,.16,col,.48,.25,3.50);
+  houseBox(g,.08,2.1,.08,'#d8b77a',0,.25,3.39);
  }else{
-  houseBox(g,houseCfg.door==='glass'?.98:1.05,2.15,.17,col,0,0,3.13);
+  houseBox(g,houseCfg.door==='glass'?.98:1.05,2.15,.17,col,0,.25,3.50);
   if(houseCfg.door==='glass'){
-   const glass=new T.Mesh(new T.BoxGeometry(.62,1.55,.045),houseMat(houseCfg.windowColor,.2));glass.position.set(0,1.18,3.015);g.add(glass);
+   const glass=new T.Mesh(new T.BoxGeometry(.62,1.55,.045),houseMat(houseCfg.windowColor,.2));glass.position.set(0,1.43,3.385);g.add(glass);
   } else {
-   houseBox(g,.13,.13,.08,'#d8b77a',.34,1.05,3.01);
-   houseBox(g,.82,.06,.07,'#9b7049',0,.18,3.02);
+   houseBox(g,.13,.13,.08,'#d8b77a',.34,1.30,3.38);
+   houseBox(g,.82,.06,.07,'#9b7049',0,.18,3.39);
   }
  }
  // Door frame and porch step
- houseBox(g,1.35,.12,.22,'#eee5d8',0,2.12,3.16);
- houseBox(g,1.55,.16,.7,'#a99b82',0,-.08,3.55);
+ houseBox(g,1.35,.12,.22,'#eee5d8',0,2.12,3.53);
+ houseBox(g,1.55,.16,.7,'#a99b82',0,.08,3.90);
  g.visible=false;g.userData.s=g.scale.clone();P[1].push(g);
 }
 function houseBuild(){
@@ -83,10 +83,19 @@ function houseBuild(){
  function wallSegment(parent,ww,hh,dd,x,yy,z){
   const o=houseBox(parent,ww,hh,dd,wall,x,yy,z);add(1,parent,o);return o;
  }
- // front wall split around entrance and windows
- wallSegment(houseParts.walls,w*.28,wallH,.25,-w*.36,y,frontZ);
- wallSegment(houseParts.walls,w*.28,wallH,.25,w*.36,y,frontZ);
- wallSegment(houseParts.walls,w*.44,.75,.25,0,y+2.3,frontZ);
+ // Priekinė siena su tikromis angomis durims ir dviem langams.
+ // Apatinė ir viršutinė juostos sujungia fasadą, o vertikalios dalys
+ // palieka laisvas angas – langai nebeatrodo kaip juodos skylės sienoje.
+ wallSegment(houseParts.walls,w,.95,.25,0,y,frontZ);
+ wallSegment(houseParts.walls,w,.55,.25,0,y+2.25,frontZ);
+ const openings=[[-w*.30,1.45], [0,1.15], [w*.30,1.45]];
+ let cursor=-w/2;
+ for(const [cx,ow] of openings){
+  const left=cx-ow/2, right=cx+ow/2;
+  if(left>cursor) wallSegment(houseParts.walls,left-cursor,1.30,.25,(left+cursor)/2,y+.95,frontZ);
+  cursor=right;
+ }
+ if(cursor<w/2) wallSegment(houseParts.walls,w/2-cursor,1.30,.25,(cursor+w/2)/2,y+.95,frontZ);
  // side/rear walls
  for(const [x,z,ww,dd] of [[0,backZ,w,.25],[-w/2,0,.25,d],[w/2,0,.25,d]]){
   wallSegment(houseParts.walls,ww,wallH,dd,x,y,z);
@@ -112,11 +121,17 @@ function houseBuild(){
   const geo=new T.ConeGeometry(Math.max(w,d)*.77,1.8,4);geo.rotateY(Math.PI/4);
   const m=new T.Mesh(geo,houseMat(rc));m.scale.set(1,.85,d/w);m.position.set(0,y+wallH+.85,0);m.castShadow=true;roof.add(m);
  }else{
-  const a=houseBox(roof,w+.65,.18,d/2+.25,rc,0,y+wallH+.35,-d/4);
-  a.rotation.x=-Math.PI/4;
-  const b=houseBox(roof,w+.65,.18,d/2+.25,rc,0,y+wallH+.35,d/4);
-  b.rotation.x=Math.PI/4;
-  houseBox(roof,w+.8,.16,.22,trim,0,y+wallH+.03,0);
+  const run=d/2, rise=1.8, angle=Math.atan2(rise,run);
+  const slopeLen=Math.sqrt(run*run+rise*rise)+.18;
+  const front=new T.Mesh(new T.BoxGeometry(w+.72,slopeLen,.20),houseMat(rc));
+  front.rotation.x=-angle;
+  front.position.set(0,y+wallH+rise/2,run/2);
+  front.castShadow=true;front.receiveShadow=true;roof.add(front);
+  const rear=new T.Mesh(new T.BoxGeometry(w+.72,slopeLen,.20),houseMat(rc));
+  rear.rotation.x=angle;
+  rear.position.set(0,y+wallH+rise/2,-run/2);
+  rear.castShadow=true;rear.receiveShadow=true;roof.add(rear);
+  houseBox(roof,w+.86,.18,.24,trim,0,y+wallH+rise-.08,0);
  }
  // roof detail: ridge cap / chimney
  houseBox(roof,.42,.95,.42,'#765044',w*.29,y+wallH+.2,-d*.24);
@@ -147,14 +162,25 @@ function prog(k,p){
  const a=P[k],n=a.length;
  a.forEach((o,i)=>{const l=cl(p*n-i,0,1);o.visible=l>0;o.scale.set(o.userData.s.x,o.userData.s.y*l,o.userData.s.z)});
 }
-function houseRefresh(){houseBuild();for(let k=0;k<P.length;k++)if(done&&done[k])prog(k,1);}
+function houseRefresh(){
+ houseBuild();
+ for(let k=0;k<P.length;k++)if(done&&done[k])prog(k,1);
+ if(houseInside){
+  houseParts.roof.visible=false;
+  houseParts.walls.children.forEach(o=>{if(o.position&&o.position.z>0.2)o.visible=false;});
+ }
+}
 function houseSetInside(on){
  houseInside=!!on;
  houseParts.roof.visible=!houseInside;
- // Cutaway: hide front wall segments and show the player inside.
+ // Iš vidaus pašalinamas stogas, priekinė siena ir jos išoriniai langai/durys.
  houseParts.walls.children.forEach(o=>{
   if(o.position&&o.position.z>0.2)o.visible=!houseInside;
  });
+ houseParts.windows.children.forEach(o=>{
+  if(o.position&&o.position.z>0.2)o.visible=!houseInside;
+ });
+ houseParts.doors.visible=!houseInside;
  if(houseInside){
   ch.visible=true;
   ch.position.set(H.position.x,H.position.y,H.position.z+0.1);
@@ -175,15 +201,19 @@ houseBuild();
 
 // Redaktoriaus valdikliai
 $('houseEdit').onclick=()=>{$('housePanel').hidden=false;houseUI();};
-$('houseClose').onclick=()=>{$('housePanel').hidden=true;if(housePlaceMode){housePlaceMode=false;$('houseMoveHint').textContent='Vietos pasirinkimas atšauktas.';}};
+$('houseClose').onclick=()=>{$('housePanel').hidden=true;if(housePlaceMode){housePlaceMode=false;$('houseMoveHint').textContent='Vietos pasirinkimas atšauktas.';$('hint').textContent='Vaikščiok: lazdelė (arba WASD). Kamerą sukiok pirštu. Spausk „Statyti“.';}};
 for(const [id,key] of [['houseShape','shape'],['doorType','door'],['windowType','window'],['roofType','roof'],
  ['wallColor','wallColor'],['doorColor','doorColor'],['windowColor','windowColor'],['roofColor','roofColor']]){
  $(id).addEventListener('change',e=>houseChange(key,e.target.value));
 }
 $('houseMove').onclick=()=>{
  housePlaceMode=true;
- $('houseMoveHint').textContent='Bakstelėk norimą vietą ant žemės. Namą galėsi perkelti dar kartą.';
- toast('Vietos pasirinkimas įjungtas. Bakstelėk žemę.');
+ // Paslėpiame redaktoriaus lentelę, kad ji neuždengtų žemės ir vietos,
+ // į kurią žaidėjas turi bakstelėti telefone.
+ $('housePanel').hidden=true;
+ $('hint').textContent='Pasirink namo vietą: bakstelėk norimą tašką ant žemės.';
+ $('houseMoveHint').textContent='Vietos pasirinkimas įjungtas. Bakstelėk žemę 3D vaizde.';
+ toast('Bakstelėk norimą vietą ant žemės.',1800);
 };
 $('houseInside').onclick=()=>{houseSetInside(true);$('houseInside').hidden=true;$('houseOutside').hidden=false;};
 $('houseOutside').onclick=()=>{houseSetInside(false);$('houseInside').hidden=false;$('houseOutside').hidden=true;};
@@ -206,5 +236,6 @@ R.domElement.addEventListener('pointerup',e=>{
  H.updateMatrixWorld(true);
  housePlaceMode=false;
  $('houseMoveHint').textContent='Namo vieta pakeista. Gali pradėti statyti.';
+ $('hint').textContent='Namo vieta pasirinkta. Atidaryk „Namas“, jei nori keisti nustatymus.';
  toast('Namo vieta pasirinkta.');
 });
