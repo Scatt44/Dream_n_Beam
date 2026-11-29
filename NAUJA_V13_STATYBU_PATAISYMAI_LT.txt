@@ -1,0 +1,11 @@
+V13 – STATYBŲ IR NAMO VIETOS PASIRINKIMO PATAISYMAI
+
+Išspręstos rastos JavaScript klaidos:
+- Langų grupės registracija nebepriklauso nuo lokalaus houseBuild() kintamojo.
+- Statytojas juda į pasirinkto namo vietą; pašalinta nuoroda į neegzistuojantį userData.at.
+- Namo vietos bakstelėjimas naudoja tikrą 3D drobės (canvas) koordinačių stačiakampį, todėl veikia ir telefone.
+- Po vietos pasirinkimo parodytas patvirtinimas, kad galima pradėti statybas.
+- Atnaujintas Service Worker talpyklos pavadinimas, kad GitHub Pages nekrautų senų JS failų.
+
+Patikrinimas:
+- Patikrinkite telefone perkrovę puslapį. Jei naršyklė vis dar rodo seną versiją, uždarykite skirtuką ir atidarykite puslapį iš naujo.
