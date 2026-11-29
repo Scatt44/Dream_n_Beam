@@ -71,13 +71,27 @@ const groundMaterial = new T.MeshStandardMaterial({
   roughness: 1,
   metalness: 0
 });
-const gr = new T.Mesh(new T.PlaneGeometry(300, 300), groundMaterial);
-gr.name = 'world-ground';
-gr.rotation.x = -Math.PI / 2;
-gr.position.y = -0.025;
-gr.receiveShadow = true;
-sc.add(gr);
-
+// Visa teritorija iš pradžių kalvota. Buldozeris palaipsniui išlygina tinklelį.
+const TERRAIN_SIZE=300,TERRAIN_SEG=300,TERRAIN_STEP=TERRAIN_SIZE/TERRAIN_SEG;
+const terrainGeo=new T.PlaneGeometry(TERRAIN_SIZE,TERRAIN_SIZE,TERRAIN_SEG,TERRAIN_SEG);
+const flattened=new Uint8Array((TERRAIN_SEG+1)*(TERRAIN_SEG+1));
+function terrainRaw(x,z){return .72*Math.sin(x*.105+z*.043)+.48*Math.sin(z*.13-x*.06)+.24*Math.sin(x*.31+z*.22)+.12*Math.cos(z*.48-x*.37)}
+function terrainIndex(ix,iz){return iz*(TERRAIN_SEG+1)+ix}
+function groundHeight(x,z){const ix=cl(Math.round(x/TERRAIN_STEP+TERRAIN_SEG/2),0,TERRAIN_SEG),iz=cl(Math.round(z/TERRAIN_STEP+TERRAIN_SEG/2),0,TERRAIN_SEG);return flattened[terrainIndex(ix,iz)]?0:terrainRaw(x,z)}
+const pos=terrainGeo.attributes.position;
+for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=-pos.getY(i);pos.setZ(i,terrainRaw(x,z))}
+// Plokštumos viršūnių aukštis laikomas lokaliame Z prieš pasukant geometriją.
+terrainGeo.computeVertexNormals();
+const gr = new T.Mesh(terrainGeo, groundMaterial);
+gr.name = 'world-ground'; gr.rotation.x = -Math.PI / 2; gr.position.y = -0.025; gr.receiveShadow = true; sc.add(gr);
+function flattenUnderDozer(){
+ const c=Math.cos(dozerHeading),s=Math.sin(dozerHeading),cx=dozer.position.x,cz=dozer.position.z;
+ const minX=cl(Math.floor((cx-4.5)/TERRAIN_STEP+TERRAIN_SEG/2),0,TERRAIN_SEG),maxX=cl(Math.ceil((cx+4.5)/TERRAIN_STEP+TERRAIN_SEG/2),0,TERRAIN_SEG);
+ const minZ=cl(Math.floor((cz-4.5)/TERRAIN_STEP+TERRAIN_SEG/2),0,TERRAIN_SEG),maxZ=cl(Math.ceil((cz+4.5)/TERRAIN_STEP+TERRAIN_SEG/2),0,TERRAIN_SEG);let changed=false;
+ for(let iz=minZ;iz<=maxZ;iz++)for(let ix=minX;ix<=maxX;ix++){const x=ix*TERRAIN_STEP-TERRAIN_SIZE/2,z=iz*TERRAIN_STEP-TERRAIN_SIZE/2,dx=x-cx,dz=z-cz,forward=dx*s+dz*c,side=dx*c-dz*s;
+  if(forward>-3.2&&forward<2.4&&Math.abs(side)<1.85){const id=terrainIndex(ix,iz);if(!flattened[id]){flattened[id]=1;pos.setZ(id,0);changed=true}}}
+ if(changed){terrainGeo.computeVertexNormals();terrainGeo.attributes.position.needsUpdate=true}
+}
 // Keep the original plot footprint and center used by house.js.
 const yard = new T.Mesh(new T.PlaneGeometry(14, 12), worldMat(0x96866f));
 yard.name = 'building-yard';
@@ -95,3 +109,5 @@ path.position.set(0, 0.009, -1);
 path.visible = false; // V12: paslepiamas ilgas šviesus stačiakampis ant žemės.
 path.receiveShadow = true;
 sc.add(path);
+
+function isBuildAreaFlat(cx,cz){for(let z=cz-6;z<=cz+6;z+=.8)for(let x=cx-7;x<=cx+7;x+=.8){const ix=cl(Math.round(x/TERRAIN_STEP+TERRAIN_SEG/2),0,TERRAIN_SEG),iz=cl(Math.round(z/TERRAIN_STEP+TERRAIN_SEG/2),0,TERRAIN_SEG);if(!flattened[terrainIndex(ix,iz)])return false}return true}

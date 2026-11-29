@@ -328,8 +328,10 @@ R.domElement.addEventListener('pointerup',e=>{
  const hits=_houseRay.intersectObject(gr,false);
  if(!hits.length){toast('Nepavyko pasirinkti vietos. Bakstelėk žemės plotą.');return;}
  const point=hits[0].point;
- H.position.x=cl(point.x,-55,55);
- H.position.z=cl(point.z,-55,55);
+ const nx=cl(point.x,-55,55),nz=cl(point.z,-55,55);
+ if(typeof isBuildAreaFlat==='function'&&!isBuildAreaFlat(nx,nz)){toast('Ši vieta dar nelygi. Pirmiausia išlygink ją buldozeriu su nuleistu kaušu.',3600);return;}
+ H.position.x=nx;
+ H.position.z=nz;
  H.position.y=0;
  H.updateMatrixWorld(true);
  housePlaceMode=false;
