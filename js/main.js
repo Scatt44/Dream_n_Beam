@@ -9,6 +9,7 @@ const clk=new T.Clock();
   let moving=false,sp=0,running=!!(keys.ShiftLeft||keys.ShiftRight);
 
   if(inCar) drive(dt);
+  else if(inDozer){driveDozer(dt);moving=Math.abs(dozerSpeed)>.15;sp=Math.min(1,Math.abs(dozerSpeed)/5);}
   else if(bld){
     const k=bld.k;
     // Statytojas eina į pasirinkto namo vietą. Ankstesnė versija skaitė
@@ -63,7 +64,7 @@ const clk=new T.Clock();
     aR.rotation.x*=.8;
   }
 
-  if(moving){
+  if(moving&&!inDozer){
     wt+=dt*(running?14:10)*sp;
     const stride=running?.92:.68;
     const armSwing=running?.78:.58;
@@ -71,14 +72,15 @@ const clk=new T.Clock();
     lR.rotation.x=-Math.sin(wt)*stride;
     aL.rotation.x=-Math.sin(wt)*armSwing;
     if(!bld)aR.rotation.x=Math.sin(wt)*armSwing;
-  } else {
+  } else if(!inDozer) {
     lL.rotation.x*=.8;lR.rotation.x*=.8;
     aL.rotation.x*=.8;
   }
 
-  const tp=inCar?car.position:ch.position,dd=inCar?dist*1.5:dist;
-  evUpd();envUpd(dt);
-  if(!houseInside && !inCar && !bld && houseNear()){
+  if(typeof terrainHeight==='function'){if(!inCar&&!inDozer)ch.position.y=terrainHeight(ch.position.x,ch.position.z);car.position.y=terrainHeight(car.position.x,car.position.z);if(!inDozer)dozer.position.y=terrainHeight(dozer.position.x,dozer.position.z);}
+  const tp=inDozer?dozer.position:(inCar?car.position:ch.position),dd=(inCar||inDozer)?dist*1.5:dist;
+  if(!inDozer)evUpd();dozerUpdate();envUpd(dt);
+  if(!houseInside && !inCar && !inDozer && !bld && houseNear()){
     $('houseInside').hidden=false;
   }else if(!houseInside){$('houseInside').hidden=true;}
 

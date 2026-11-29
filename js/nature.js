@@ -82,9 +82,9 @@ function _natureAdd(name, x, z, scale = 1, yaw = 0, collisionRadius = 0) {
   const asset = _nature[name];
   if (!asset || asset.placements.length >= asset.max) return false;
   const index = asset.placements.length;
-  const item = { x, z, scale, yaw, phase: _natureRand() * Math.PI * 2 };
+  const item = { x, y: typeof terrainHeight==='function'?terrainHeight(x,z):0, z, scale, yaw, phase: _natureRand() * Math.PI * 2 };
   asset.placements.push(item);
-  const matrix = _natureMatrix(x, 0, z, yaw, scale);
+  const matrix = _natureMatrix(x, item.y, z, yaw, scale);
   for (const part of asset.parts) part.mesh.setMatrixAt(index, matrix);
   for (const part of asset.parts) {
     part.mesh.count = asset.placements.length;
@@ -187,7 +187,7 @@ function natureUpdate(dt, elapsed) {
         const wind = isGrass
           ? Math.sin(_natureClock * 1.65 + item.phase) * 0.075
           : Math.sin(_natureClock * 0.85 + item.phase) * 0.018;
-        const matrix = _natureMatrix(item.x, 0, item.z, item.yaw, item.scale, wind);
+        const matrix = _natureMatrix(item.x, item.y||0, item.z, item.yaw, item.scale, wind);
         part.mesh.setMatrixAt(i, matrix);
       }
       part.mesh.instanceMatrix.needsUpdate = true;
@@ -241,7 +241,7 @@ function _natureEraseNear(x, z, radius) {
     for (const part of asset.parts) {
       for (let i=0; i<kept.length; i++) {
         const item = kept[i];
-        part.mesh.setMatrixAt(i, _natureMatrix(item.x, 0, item.z, item.yaw, item.scale));
+        part.mesh.setMatrixAt(i, _natureMatrix(item.x, item.y||0, item.z, item.yaw, item.scale));
       }
       part.mesh.count = kept.length;
       part.mesh.instanceMatrix.needsUpdate = true;
