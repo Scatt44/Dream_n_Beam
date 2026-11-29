@@ -51,3 +51,10 @@ Jei pakeitimai telefone neatsinaujina, uždaryk žaidimą ir perkrauk puslapį; 
 - `js/player.js` įkelia vietinį GLB ir išsaugo `ch`, `lL`, `lR`, `aL`, `aR` animacijos objektus.
 - `main.js`, `input.js`, `build.js`, `vehicle.js`, `world.js`, `nature.js` ir `models.js` nekeičiami.
 - `sw.js` talpyklos versija atnaujinta, kad telefonas neberodytų seno veikėjo.
+
+
+## Buldozeris ir reljefo lyginimas
+- Visa teritorija pradedama kalvota; buldozeris turi atskirą valdymą ir vikšrinę važiuoklę.
+- Prieik prie buldozerio (-9, 5) ir pasirink „Įlipti į buldozerį“.
+- WASD arba vairalazdė valdo judėjimą; R/F arba ekrano mygtukai pakelia ir nuleidžia peilį.
+- Važiuojant su nuleistu peiliu reljefas už buldozerio išlyginamas. Statybos ir namo vietos pasirinkimas leidžiami tik išlygintame plote.
