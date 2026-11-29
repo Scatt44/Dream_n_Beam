@@ -22,7 +22,7 @@ function drive(dt){
  for(const o of obs){if(o===carOb)continue;const ax=car.position.x-o[0],az=car.position.z-o[1],q=Math.hypot(ax,az),m=o[2]+1.6;if(q<m){const nx=q>.001?ax/q:Math.sin(hd2),nz=q>.001?az/q:Math.cos(hd2);car.position.x=o[0]+nx*m;car.position.z=o[1]+nz*m;spd*=.9}}
  if(done[1]){const px=car.position.x,pz=car.position.z+12,ex=6-Math.abs(px),ez=5-Math.abs(pz);if(ex>0&&ez>0){spd*=.8;if(ex<ez)car.position.x=Math.sign(px||1)*6;else car.position.z=-12+Math.sign(pz||1)*5}}
  carOb[0]=car.position.x;carOb[1]=car.position.z;car.rotation.y=hd2;
- for(const[s,r,f]of wh){r.rotation.x+=spd*dt/.42;if(f)s.rotation.y=-sr*.4}
+ for(const[s,r,f]of wh){r.rotation.x+=spd*dt/.395;if(f)s.rotation.y=-sr*.4}
  if(!Object.keys(dr).length){const df=((hd2+Math.PI-yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;yaw+=df*Math.min(1,dt*(Math.abs(spd)>1.5?2:0))}}
 function evUpd(){const e=$('ev'),near=Math.hypot(ch.position.x-car.position.x,ch.position.z-car.position.z)<4.8;e.hidden=!(inCar||(near&&!bld));$('cc').hidden=e.hidden;e.textContent=inCar?'🚪 Išlipti':'🚙 Įlipti';$('bb').style.display=inCar?'none':''}
 $('ev').onclick=()=>{if(!inCar){audStart();inCar=true;ch.visible=false;spd=0;hd2=car.rotation.y;$('pn').hidden=true;toast('Važiuok: lazdelė pirmyn – gazas, atgal – stabdis ir atbulinė, į šonus – vairas.',4000)}

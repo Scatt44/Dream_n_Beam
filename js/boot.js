@@ -5,7 +5,7 @@
 const GAME_FILES = [
   'js/core.js', 'js/world.js', 'js/nature.js', 'js/house.js', 'js/character.js',
   'js/input.js', 'js/build.js', 'js/vehicle.js', 'js/models.js',
-  'js/environment.js', 'js/shadows.js', 'js/main.js'
+  'js/environment.js', 'js/suv.js', 'js/shadows.js', 'js/main.js'
 ];
 const loadScript = url => new Promise((resolve, reject) => {
   const script = document.createElement('script');
