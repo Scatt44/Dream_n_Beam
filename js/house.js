@@ -42,10 +42,12 @@ function houseWindow(parent,x,y,z,side){
   houseBox(g,.055,high-2*frame,.06,fc,0,-high/2+frame, -.025);
   houseBox(g,wide-2*frame,.055,.06,fc,-wide/2+frame,high/2-.5*high, -.025);
  }
+ houseBox(g,wide+.14,.07,.34,fc,0,-high/2-.07,.04);       // išorinė palangė
  if(side)g.rotation.y=Math.PI/2;
  g.userData.s=g.scale.clone();
- g.visible=true;
+ g.visible=false;
  P[2].push(g);
+ return g;
 }
 function houseDoor(){
  const g=houseParts.doors;
@@ -132,13 +134,7 @@ function houseBuild(){
  // Apačia: paliekama durų anga, bet siena lieka po langais.
  rowSegments([[0,doorOpening]],y,windowBottom);
  // Langų ir durų zona: visos trys angos atskirtos nuo sienos.
- rowSegments([[leftWin,winW],[0,doorOpening],[rightWin,winW]],windowBottom,Math.min(windowTop,doorTop));
- // Langų angos užpildomos sienos segmentais: stiklas ir rėmai nerodomi.
- wallSegment(houseParts.walls,winW,windowTop-windowBottom,.25,leftWin,windowBottom,frontZ);
- wallSegment(houseParts.walls,winW,windowTop-windowBottom,.25,rightWin,windowBottom,frontZ);
- // Virš durų, bet žemiau langų viršaus – siaura sąrama tik virš durų.
- if(doorTop<windowTop)
-  wallSegment(houseParts.walls,doorOpening,windowTop-doorTop,.25,0,doorTop,frontZ);
+ rowSegments([[leftWin,winW],[0,doorOpening],[rightWin,winW]],windowBottom,windowTop);
  // Viršutinė vientisa fasado juosta uždaro sieną iki karnizo.
  wallSegment(houseParts.walls,w,wallH-(windowTop-y),.25,0,windowTop,frontZ);
  // side/rear walls
@@ -149,8 +145,10 @@ function houseBuild(){
  for(const x of [-w/2+.12,w/2-.12])for(const z of [-d/2+.12,d/2-.12]){
   const post=houseBox(houseParts.walls,.22,wallH+.12,.22,trim,x,y-.02,z);add(1,houseParts.walls,post);
  }
- // Doors are visible; window openings remain covered by the wall geometry.
- // Langai sąmoningai nerodomi žaidimo vaizde.
+ // Langai įstatomi į priekinės sienos angas (statybų etapas „Langai“).
+ for(const wx of [leftWin,rightWin]){
+  const wg=houseWindow(houseParts.windows,wx,(windowBottom+windowTop)/2,frontZ,false);
+ }
  houseDoor();
  // Stogas kuriamas kaip dvi vientisos keturkampės plokštumos su storiu.
  // Visų viršūnių koordinatės aprašomos tiesiogiai namo vietinėje sistemoje,
@@ -267,6 +265,7 @@ function houseRefresh(){
  if(houseInside){
   houseParts.roof.visible=false;
   houseParts.walls.children.forEach(o=>{if(o.position&&o.position.z>0.2)o.visible=false;});
+  houseParts.windows.children.forEach(o=>{if(o.position&&o.position.z>0.2)o.visible=false;});
  }
 }
 function houseSetInside(on){
