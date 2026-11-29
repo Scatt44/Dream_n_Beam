@@ -1,0 +1,6 @@
+V17 PATAISYMAI
+1. Automobilio GLB geometrijai pritaikomi pradiniai mazgų transformavimai, o modelis sulygiuojamas su žemės paviršiumi.
+2. Buldozeris perdarytas į vikšrinį CAT tipo modelį: variklio gaubtas, kabina su stiklais, vikšrai, ritinėliai, svirtys ir platus plieninis peilis.
+3. Automobilis ir buldozeris tikrina bendrą kliūčių sąrašą. Jų susidūrimo spinduliai neleidžia važiuoti vienam kiaurai per kitą. Taip pat išlieka gamtos objektų susidūrimai.
+4. Žaidimo kamera seka buldozerį, kai žaidėjas jį vairuoja.
+Valdymas: WASD / vairalazdė; R pakelti kaušą; F nuleisti kaušą.

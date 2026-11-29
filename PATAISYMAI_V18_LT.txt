@@ -1,0 +1,4 @@
+V18 – BULDOZERIO APLINKOS POVEIKIS
+1. Buldozerio kelyje išnyksta instancijuoti medžiai, akmenys, krūmai, žolė, gėlės ir kiti gamtos objektai. Jų susidūrimo kliūtys taip pat pašalinamos.
+2. Kai kaušas nuleistas ir buldozeris juda, jo pravažiuota vieta pažymima ruda grunto danga. Pakėlus kaušą, žemė nebežymima ruda spalva.
+3. Atnaujintas Service Worker talpyklos numeris, kad įrenginiai parsisiųstų naujus failus.
