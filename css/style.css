@@ -32,3 +32,23 @@ button{font:inherit;color:inherit}
 #housePanel input[type=color]{width:54px;height:32px;border:0;background:transparent}
 #housePanel .h{display:flex;justify-content:space-between;align-items:center}
 #houseMoveHint{font-size:12px;opacity:.8}
+
+/* V12: vienodas tamsus namo valdymo mygtukų dizainas – be baltų naršyklės laukelių. */
+#houseEdit,#houseInside,#houseOutside{
+  appearance:none;
+  -webkit-appearance:none;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:12px;
+  padding:10px 14px;
+  min-height:42px;
+  background:rgba(28,36,30,.94);
+  color:#f6f1e4;
+  font-size:14px;
+  font-weight:700;
+  line-height:1.2;
+  box-shadow:0 4px 14px rgba(0,0,0,.22);
+}
+#houseEdit:active,#houseInside:active,#houseOutside:active{
+  background:#3b4a3e;
+  transform:translateY(1px);
+}
