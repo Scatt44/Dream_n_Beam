@@ -1,0 +1,9 @@
+V15 – NAMO GEOMETRIJOS IR SĄSAJOS PATAISYMAI
+
+- Priekinėje sienoje suformuotos atskiros durų ir langų angos; nebelieka langų, įstatytų į pilną sieną.
+- Langų stiklas ir rėmai rodomi, kad angos neatrodytų kaip juodos skylės.
+- Durų aukštis ir slenkstis sulygiuoti su pamato lygiu.
+- Dvišlaičio stogo plokštumos perskaičiuotos ir centruotos pagal sienų viršų bei kraigą.
+- Vidaus režime paslepiamas stogas, priekinė siena, jos langai ir durys; išorės režime atkuriami.
+- Namo ir įėjimo mygtukai perkelti žemiau instrukcijos, kad neuždengtų jos teksto.
+- Atnaujintas Service Worker talpyklos pavadinimas, kad naršyklė parsisiųstų V15 failus.

@@ -1,0 +1,6 @@
+V14 – NAMO VIETOS PASIRINKIMO VAIZDAS
+
+- Paspaudus „Pasirinkti namo vietą“, namo nustatymų lentelė automatiškai paslepiama.
+- Ekrane lieka aiški instrukcija bakstelėti norimą tašką ant žemės.
+- Pasirinkus vietą, režimas baigiamas; nustatymus vėl galima atidaryti mygtuku „Namas“.
+- Jei vietos pasirinkimą atšaukiate uždarydami redaktorių, grąžinama įprasta žaidimo instrukcija.
