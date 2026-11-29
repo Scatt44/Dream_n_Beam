@@ -43,11 +43,10 @@ function houseWindow(parent,x,y,z,side){
   houseBox(g,wide-2*frame,.055,.06,fc,-wide/2+frame,high/2-.5*high, -.025);
  }
  if(side)g.rotation.y=Math.PI/2;
- // Langai yra namo konstrukcijos dalis: rodomi iš karto, kai namas
- // atvaizduojamas. Anksčiau jie buvo valdomi atskiro progreso masyvo,
- // todėl po namo perstatymo galėjo likti paslėpti.
+ // Langai rodomi langų statybos etape, o užbaigus statybą lieka matomi.
  g.userData.s=g.scale.clone();
- g.visible=true;
+ g.visible=false;
+ P[2].push(g);
 }
 function houseDoor(){
  const g=houseParts.doors;
@@ -256,8 +255,6 @@ function prog(k,p){
 }
 function houseRefresh(){
  houseBuild();
- houseParts.windows.visible=true;
- houseParts.windows.children.forEach(o=>{o.visible=true;});
  for(let k=0;k<P.length;k++)if(done&&done[k])prog(k,1);
  if(houseInside){
   houseParts.roof.visible=false;
