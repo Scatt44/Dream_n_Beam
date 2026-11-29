@@ -125,7 +125,11 @@ new T.GLTFLoader().load('./assets/models/bulldozer_v1.glb?v=22', gltf=>{
         dozerTrackPads.push({obj,side:match[1],index,offset,base:c.clone(),baseAngle:pose.angle});
       }
     }
-    if(bladeNames.some(n=>obj.name===n)||obj.name.startsWith('blade_')){
+    if(obj.name==='blade_curved_face'){
+      // Senas peilio paviršius buvo tik plona, beveik plokščia skiautė.
+      // Jį pakeičiame uždaru, pastorintu ir įgaubtu plieniniu kaušu.
+      obj.visible=false;
+    }else if(bladeNames.some(n=>obj.name===n)||obj.name.startsWith('blade_')){
       const geo=obj.geometry.clone();
       geo.applyMatrix4(obj.matrixWorld);
       geo.translate(0,0,-2.62);
@@ -137,6 +141,59 @@ new T.GLTFLoader().load('./assets/models/bulldozer_v1.glb?v=22', gltf=>{
       obj.castShadow=true;obj.receiveShadow=true;
     }
   });
+
+  // Pilnaviduris įgaubtas kaušas: išorinis ir vidinis paviršiai sujungti šonais,
+  // viršumi ir apačia, todėl nelieka kiauro vienpusio lakšto.
+  (function addSolidConcaveBlade(){
+    const nx=40, ny=22, halfW=1.86, bottom=.25, height=1.37, thickness=.16;
+    const verts=[], indices=[];
+    const front=(x,t)=>{
+      const u=x/halfW;
+      // Kraštai šiek tiek atsukti į priekį, centras įtrauktas – matoma įgauba.
+      return 2.48 + .25*u*u + .18*t*t - .055*Math.sin(Math.PI*t);
+    };
+    const pushSurface=(back)=>{
+      const start=verts.length/3;
+      for(let j=0;j<=ny;j++){
+        const t=j/ny, y=bottom+height*t;
+        for(let i=0;i<=nx;i++){
+          const x=-halfW+2*halfW*i/nx;
+          verts.push(x,y,front(x,t)-2.62-(back?thickness:0));
+        }
+      }
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+        const a=start+j*(nx+1)+i,b=a+1,c=a+(nx+1),d=c+1;
+        if(back) indices.push(a,c,b,b,c,d);
+        else indices.push(a,b,c,b,d,c);
+      }
+    };
+    pushSurface(false);
+    pushSurface(true);
+    const frontCount=(nx+1)*(ny+1), backStart=frontCount;
+    // Uždarome keturis kraštus, kad tai būtų vientisas tūris.
+    const join=(a,b)=>{
+      indices.push(a,b,a+1,b,b+1,a+1);
+    };
+    for(let i=0;i<nx;i++){
+      join(i,backStart+i); // apatinė briauna
+      const a=ny*(nx+1)+i, b=backStart+ny*(nx+1)+i; join(a,b);
+    }
+    for(let j=0;j<ny;j++){
+      const a=j*(nx+1), b=backStart+j*(nx+1);
+      indices.push(a,a+nx+1,b,a+nx+1,b+nx+1,b);
+      const ar=a+nx, br=b+nx;
+      indices.push(ar,br,ar+nx+1,ar+nx+1,br,br+nx+1);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+    geo.setIndex(indices); geo.computeVertexNormals();
+    const mat=new T.MeshStandardMaterial({color:0xc8b85a,roughness:.82,metalness:.12,side:T.DoubleSide});
+    const blade=new T.Mesh(geo,mat);
+    blade.name='solid-concave-dozer-blade';
+    blade.castShadow=true; blade.receiveShadow=true;
+    bladePivot.add(blade);
+  })();
+
   model.position.y+=.12; // vikšrai remiasi į žemę
   model.name='bulldozer-model-v22';
   dozer.add(model);
