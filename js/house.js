@@ -49,24 +49,38 @@ function houseWindow(parent,x,y,z,side){
 }
 function houseDoor(){
  const g=houseParts.doors;
-
  const col=houseCfg.doorColor;
+ const doorW=houseCfg.door==='double'?1.72:(houseCfg.door==='glass'?.98:1.05);
+ const doorH=2.12, doorBottom=.25, frontZ=(houseCfg.shape==='L'?4.5:(houseCfg.shape==='wide'||houseCfg.shape==='compact'?3.5:3.5))+.06, depth=.14;
+ // Durų varčia statoma į angos centrą; visų dalių Y koordinatės
+ // skaičiuojamos nuo apačios, kaip ir sienų geometrijoje.
  if(houseCfg.door==='double'){
-  houseBox(g,.92,2.15,.16,col,-.48,.25,3.50);houseBox(g,.92,2.15,.16,col,.48,.25,3.50);
-  houseBox(g,.08,2.1,.08,'#d8b77a',0,.25,3.39);
+  const leafW=.82;
+  houseBox(g,leafW,doorH,depth,col,-.43,doorBottom,frontZ);
+  houseBox(g,leafW,doorH,depth,col,.43,doorBottom,frontZ);
+  houseBox(g,.055,doorH-.05,.05,'#d8b77a',0,doorBottom+.025,frontZ-.10);
  }else{
-  houseBox(g,houseCfg.door==='glass'?.98:1.05,2.15,.17,col,0,.25,3.50);
+  houseBox(g,doorW,doorH,depth,col,0,doorBottom,frontZ);
   if(houseCfg.door==='glass'){
-   const glass=new T.Mesh(new T.BoxGeometry(.62,1.55,.045),houseMat(houseCfg.windowColor,.2));glass.position.set(0,1.43,3.385);g.add(glass);
-  } else {
-   houseBox(g,.13,.13,.08,'#d8b77a',.34,1.30,3.38);
-   houseBox(g,.82,.06,.07,'#9b7049',0,.18,3.39);
+   const glass=new T.Mesh(new T.BoxGeometry(.60,1.45,.045),houseMat(houseCfg.windowColor,.2));
+   glass.position.set(0,doorBottom+.36+.725,frontZ-.095);
+   g.add(glass);
+  }else{
+   houseBox(g,.12,.12,.055,'#d8b77a',doorW*.30,doorBottom+1.02,frontZ-.105);
+   houseBox(g,.72,.045,.055,'#9b7049',0,doorBottom+.12,frontZ-.105);
   }
  }
- // Door frame and porch step
- houseBox(g,1.35,.12,.22,'#eee5d8',0,2.12,3.53);
- houseBox(g,1.55,.16,.7,'#a99b82',0,.08,3.90);
- g.visible=false;g.userData.s=g.scale.clone();P[1].push(g);
+ // Du vertikalūs staktos elementai ir viršutinė sąrama.
+ const frame='#eee5d8', jamb=.11;
+ houseBox(g,jamb,doorH+.18,.20,frame,-doorW/2-jamb/2,doorBottom-.04,frontZ+.015);
+ houseBox(g,jamb,doorH+.18,.20,frame, doorW/2+jamb/2,doorBottom-.04,frontZ+.015);
+ houseBox(g,doorW+2*jamb,.13,.20,frame,0,doorBottom+doorH+.14,frontZ+.015);
+ // Žemas slenkstis ir laiptelis – prigludę prie fasado, ne per durų varčią.
+ houseBox(g,doorW+.34,.10,.24,'#d7d0c4',0,.16,frontZ+.13);
+ houseBox(g,1.65,.14,.62,'#a99b82',0,.02,frontZ+.43);
+ g.visible=false;
+ g.userData.s=g.scale.clone();
+ P[1].push(g);
 }
 function houseBuild(){
  Object.values(houseParts).forEach(houseClear);P.forEach(a=>a.length=0);
@@ -88,7 +102,8 @@ function houseBuild(){
  // palieka laisvas angas – langai nebeatrodo kaip juodos skylės sienoje.
  wallSegment(houseParts.walls,w,.95,.25,0,y,frontZ);
  wallSegment(houseParts.walls,w,.55,.25,0,y+2.25,frontZ);
- const openings=[[-w*.30,1.45], [0,1.15], [w*.30,1.45]];
+ const doorOpening=houseCfg.door==='double'?1.95:1.35;
+ const openings=[[-w*.30,1.45], [0,doorOpening], [w*.30,1.45]];
  let cursor=-w/2;
  for(const [cx,ow] of openings){
   const left=cx-ow/2, right=cx+ow/2;
@@ -112,29 +127,54 @@ function houseBuild(){
  // side windows are rotated to face outward
  houseWindow(houseParts.windows,-w/2-.15,1.85,0,true);
  houseWindow(houseParts.windows,w/2+.15,1.85,0,true);
- // roof types
+ // Stogas: abu šlaitai remiasi į tą patį kraigą ir sutampa su sienų viršumi.
  const roof=houseParts.roof, rc=houseCfg.roofColor;
  if(houseCfg.roof==='flat'){
-  houseBox(roof,w+.7,.28,d+.7,rc,0,y+wallH+.08,0);
-  houseBox(roof,w+.3,.12,d+.3,trim,0,y+wallH-.08,0);
+  houseBox(roof,w+.55,.24,d+.55,rc,0,y+wallH,0);
+  houseBox(roof,w+.25,.08,d+.25,trim,0,y+wallH-.08,0);
  }else if(houseCfg.roof==='hip'){
-  const geo=new T.ConeGeometry(Math.max(w,d)*.77,1.8,4);geo.rotateY(Math.PI/4);
-  const m=new T.Mesh(geo,houseMat(rc));m.scale.set(1,.85,d/w);m.position.set(0,y+wallH+.85,0);m.castShadow=true;roof.add(m);
+  const geo=new T.ConeGeometry(Math.max(w,d)*.72,1.8,4);
+  geo.rotateY(Math.PI/4);
+  const m=new T.Mesh(geo,houseMat(rc));
+  m.scale.set(1,.85,d/w);
+  m.position.set(0,y+wallH+.90,0);
+  m.castShadow=true; m.receiveShadow=true; roof.add(m);
  }else{
   const run=d/2, rise=1.8, angle=Math.atan2(rise,run);
-  const slopeLen=Math.sqrt(run*run+rise*rise)+.18;
-  const front=new T.Mesh(new T.BoxGeometry(w+.72,slopeLen,.20),houseMat(rc));
+  const slopeLen=Math.hypot(run,rise)+.12;
+  const roofWidth=w+.48;
+  const front=new T.Mesh(new T.BoxGeometry(roofWidth,slopeLen,.18),houseMat(rc));
   front.rotation.x=-angle;
   front.position.set(0,y+wallH+rise/2,run/2);
-  front.castShadow=true;front.receiveShadow=true;roof.add(front);
-  const rear=new T.Mesh(new T.BoxGeometry(w+.72,slopeLen,.20),houseMat(rc));
+  front.castShadow=true; front.receiveShadow=true; roof.add(front);
+  const rear=new T.Mesh(new T.BoxGeometry(roofWidth,slopeLen,.18),houseMat(rc));
   rear.rotation.x=angle;
   rear.position.set(0,y+wallH+rise/2,-run/2);
-  rear.castShadow=true;rear.receiveShadow=true;roof.add(rear);
-  houseBox(roof,w+.86,.18,.24,trim,0,y+wallH+rise-.08,0);
+  rear.castShadow=true; rear.receiveShadow=true; roof.add(rear);
+  // Kraigo uždengimo juosta ir abiejų karnizų briaunos.
+  houseBox(roof,roofWidth+.08,.16,.24,rc,0,y+wallH+rise-.08,0);
+  houseBox(roof,roofWidth,.16,.22,rc,0,y+wallH-.02,run-.03);
+  houseBox(roof,roofWidth,.16,.22,rc,0,y+wallH-.02,-run+.03);
+  // Uždaromi trikampiai frontonuose, kad po stogu nesimatytų kiauro tarpo.
+  for(const z of [frontZ-.14,backZ+.14]){
+   const geoG=new T.BufferGeometry();
+   const verts=new Float32Array([
+    -w/2,0,0,  w/2,0,0,  0,rise,0
+   ]);
+   geoG.setAttribute('position',new T.BufferAttribute(verts,3));
+   geoG.computeVertexNormals();
+   const gm=new T.Mesh(geoG,new T.MeshStandardMaterial({
+    color:wall,roughness:.86,side:T.DoubleSide
+   }));
+   gm.position.set(0,y+wallH,z);
+   gm.castShadow=true; gm.receiveShadow=true;
+   houseParts.walls.add(gm);
+   gm.userData.s=gm.scale.clone(); gm.visible=false; P[1].push(gm);
+  }
  }
- // roof detail: ridge cap / chimney
- houseBox(roof,.42,.95,.42,'#765044',w*.29,y+wallH+.2,-d*.24);
+ // Kaminas / stogo detalė dedama tik ant stogo plokštumos.
+ if(houseCfg.roof!=='flat')
+  houseBox(roof,.38,.62,.38,'#765044',w*.28,y+wallH+.16,-d*.22);
  // Fence and path remain available as the later construction stages.
  for(let x=-10;x<=10;x+=2){
   const post=houseBox(houseParts.fence,.18,1.15,.18,'#c8955a',x,.0,-7);add(4,houseParts.fence,post);
