@@ -51,33 +51,37 @@ function houseDoor(){
  const g=houseParts.doors;
  const col=houseCfg.doorColor;
  const doorW=houseCfg.door==='double'?1.72:(houseCfg.door==='glass'?.98:1.05);
- const doorH=2.12, doorBottom=.25, frontZ=(houseCfg.shape==='L'?4.5:(houseCfg.shape==='wide'||houseCfg.shape==='compact'?3.5:3.5))+.06, depth=.14;
- // Durų varčia statoma į angos centrą; visų dalių Y koordinatės
- // skaičiuojamos nuo apačios, kaip ir sienų geometrijoje.
+ const doorH=2.12, bottom=.25;
+ const d=houseCfg.shape==='L'?9:7;
+ const frontZ=d/2;
+ // Visa durų konstrukcija turi vieną bendrą vietinę koordinačių sistemą.
+ // Tai apsaugo varčią, staktą ir slenkstį nuo tarpusavio poslinkių.
+ const frame='#eee5d8', jamb=.12, wallFace=frontZ+.14;
+ const slabZ=wallFace+.015;
  if(houseCfg.door==='double'){
-  const leafW=.82;
-  houseBox(g,leafW,doorH,depth,col,-.43,doorBottom,frontZ);
-  houseBox(g,leafW,doorH,depth,col,.43,doorBottom,frontZ);
-  houseBox(g,.055,doorH-.05,.05,'#d8b77a',0,doorBottom+.025,frontZ-.10);
+  const leaf=(doorW-.045)/2;
+  houseBox(g,leaf,doorH,.10,col,-leaf/2-.0225,bottom,slabZ);
+  houseBox(g,leaf,doorH,.10,col, leaf/2+.0225,bottom,slabZ);
+  houseBox(g,.045,doorH-.04,.045,'#d8b77a',0,bottom+.02,slabZ-.06);
  }else{
-  houseBox(g,doorW,doorH,depth,col,0,doorBottom,frontZ);
+  houseBox(g,doorW,doorH,.10,col,0,bottom,slabZ);
   if(houseCfg.door==='glass'){
-   const glass=new T.Mesh(new T.BoxGeometry(.60,1.45,.045),houseMat(houseCfg.windowColor,.2));
-   glass.position.set(0,doorBottom+.36+.725,frontZ-.095);
-   g.add(glass);
+   const pane=new T.Mesh(new T.BoxGeometry(.58,1.38,.035),houseMat(houseCfg.windowColor,.2));
+   pane.position.set(0,bottom+.38+.69,slabZ-.07);
+   g.add(pane);
   }else{
-   houseBox(g,.12,.12,.055,'#d8b77a',doorW*.30,doorBottom+1.02,frontZ-.105);
-   houseBox(g,.72,.045,.055,'#9b7049',0,doorBottom+.12,frontZ-.105);
+   houseBox(g,.11,.11,.035,'#d8b77a',doorW*.30,bottom+1.02,slabZ-.075);
+   houseBox(g,.68,.045,.035,'#9b7049',0,bottom+.15,slabZ-.075);
   }
  }
- // Du vertikalūs staktos elementai ir viršutinė sąrama.
- const frame='#eee5d8', jamb=.11;
- houseBox(g,jamb,doorH+.18,.20,frame,-doorW/2-jamb/2,doorBottom-.04,frontZ+.015);
- houseBox(g,jamb,doorH+.18,.20,frame, doorW/2+jamb/2,doorBottom-.04,frontZ+.015);
- houseBox(g,doorW+2*jamb,.13,.20,frame,0,doorBottom+doorH+.14,frontZ+.015);
- // Žemas slenkstis ir laiptelis – prigludę prie fasado, ne per durų varčią.
- houseBox(g,doorW+.34,.10,.24,'#d7d0c4',0,.16,frontZ+.13);
- houseBox(g,1.65,.14,.62,'#a99b82',0,.02,frontZ+.43);
+ // Stakta statoma už varčios kraštų, o viršutinė sąrama jungia abu statramsčius.
+ const outer=doorW/2+jamb/2;
+ houseBox(g,jamb,doorH+.12,.18,frame,-outer,bottom-.02,wallFace+.025);
+ houseBox(g,jamb,doorH+.12,.18,frame, outer,bottom-.02,wallFace+.025);
+ houseBox(g,doorW+2*jamb,.12,.18,frame,0,bottom+doorH+.04,wallFace+.025);
+ // Slenkstis ir laiptelis yra priešais durų plokštumą, bet jos neuždengia.
+ houseBox(g,doorW+.24,.075,.20,'#d7d0c4',0,.16,wallFace+.13);
+ houseBox(g,1.55,.13,.58,'#a99b82',0,.015,wallFace+.43);
  g.visible=false;
  g.userData.s=g.scale.clone();
  P[1].push(g);
@@ -140,22 +144,41 @@ function houseBuild(){
   m.position.set(0,y+wallH+.90,0);
   m.castShadow=true; m.receiveShadow=true; roof.add(m);
  }else{
-  const run=d/2, rise=1.8, angle=Math.atan2(rise,run);
-  const slopeLen=Math.hypot(run,rise)+.12;
-  const roofWidth=w+.48;
-  const front=new T.Mesh(new T.BoxGeometry(roofWidth,slopeLen,.18),houseMat(rc));
-  front.rotation.x=-angle;
-  front.position.set(0,y+wallH+rise/2,run/2);
-  front.castShadow=true; front.receiveShadow=true; roof.add(front);
-  const rear=new T.Mesh(new T.BoxGeometry(roofWidth,slopeLen,.18),houseMat(rc));
-  rear.rotation.x=angle;
-  rear.position.set(0,y+wallH+rise/2,-run/2);
-  rear.castShadow=true; rear.receiveShadow=true; roof.add(rear);
-  // Kraigo uždengimo juosta ir abiejų karnizų briaunos.
-  houseBox(roof,roofWidth+.08,.16,.24,rc,0,y+wallH+rise-.08,0);
-  houseBox(roof,roofWidth,.16,.22,rc,0,y+wallH-.02,run-.03);
-  houseBox(roof,roofWidth,.16,.22,rc,0,y+wallH-.02,-run+.03);
-  // Uždaromi trikampiai frontonuose, kad po stogu nesimatytų kiauro tarpo.
+  const run=d/2, rise=1.8, roofWidth=w+.36;
+  const eaveY=y+wallH, ridgeY=eaveY+rise;
+  // Kiekvienas šlaitas yra tikslus keturkampis: abu viršutiniai
+  // kraštai dalijasi ta pačia kraigo linija, todėl nebesusikryžiuoja.
+  function roofPanel(zSign){
+   const zEave=zSign*run;
+   const thick=.10;
+   const a=new T.Vector3(-roofWidth/2,ridgeY,0);
+   const b=new T.Vector3( roofWidth/2,ridgeY,0);
+   const c=new T.Vector3( roofWidth/2,eaveY,zEave);
+   const d0=new T.Vector3(-roofWidth/2,eaveY,zEave);
+   const normal=new T.Vector3().subVectors(b,a).cross(new T.Vector3().subVectors(c,a)).normalize();
+   const off=normal.multiplyScalar(thick);
+   const verts=[
+    a,b,c, a,c,d0,
+    a.clone().sub(off),c.clone().sub(off),b.clone().sub(off),
+    a.clone().sub(off),d0.clone().sub(off),c.clone().sub(off),
+    a,a.clone().sub(off),b.clone().sub(off),
+    b,b.clone().sub(off),c.clone().sub(off),
+    c,c.clone().sub(off),d0.clone().sub(off),
+    d0,d0.clone().sub(off),a.clone().sub(off)
+   ].flatMap(v=>[v.x,v.y,v.z]);
+   const geo=new T.BufferGeometry();
+   geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+   geo.computeVertexNormals();
+   const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:rc,roughness:.86,side:T.DoubleSide}));
+   mesh.castShadow=true;mesh.receiveShadow=true;roof.add(mesh);
+  }
+  roofPanel(1);
+  roofPanel(-1);
+  // Kraigo ir karnizai uždengia plokščių kraštus, jų padėtis simetriška.
+  houseBox(roof,roofWidth+.08,.14,.18,rc,0,ridgeY-.06,0);
+  houseBox(roof,roofWidth+.10,.14,.18,rc,0,eaveY-.06,run);
+  houseBox(roof,roofWidth+.10,.14,.18,rc,0,eaveY-.06,-run);
+  // Frontonų trikampiai tiksliai užpildo tarpą nuo sienos viršaus iki kraigo.
   for(const z of [frontZ-.14,backZ+.14]){
    const geoG=new T.BufferGeometry();
    const verts=new Float32Array([
@@ -163,13 +186,11 @@ function houseBuild(){
    ]);
    geoG.setAttribute('position',new T.BufferAttribute(verts,3));
    geoG.computeVertexNormals();
-   const gm=new T.Mesh(geoG,new T.MeshStandardMaterial({
-    color:wall,roughness:.86,side:T.DoubleSide
-   }));
-   gm.position.set(0,y+wallH,z);
-   gm.castShadow=true; gm.receiveShadow=true;
+   const gm=new T.Mesh(geoG,new T.MeshStandardMaterial({color:wall,roughness:.86,side:T.DoubleSide}));
+   gm.position.set(0,eaveY,z);
+   gm.castShadow=true;gm.receiveShadow=true;
    houseParts.walls.add(gm);
-   gm.userData.s=gm.scale.clone(); gm.visible=false; P[1].push(gm);
+   gm.userData.s=gm.scale.clone();gm.visible=false;P[1].push(gm);
   }
  }
  // Kaminas / stogo detalė dedama tik ant stogo plokštumos.
