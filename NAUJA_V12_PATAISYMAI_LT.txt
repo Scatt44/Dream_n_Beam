@@ -1,0 +1,5 @@
+NAUJA V12 – UI IR ŽEMĖS PATAISYMAI
+
+- Viršutiniai namo ir įėjimo mygtukai turi tamsų žaidimo stilių; neberodomi balti naršyklės mygtukų laukeliai.
+- Paslėptas ilgas šviesus stačiakampis takas ant žemės.
+- Namo redaktoriaus nustatymai ir ankstesnės funkcijos palikti.
