@@ -43,7 +43,10 @@ const _dozerTrackPath=[];
   for(let i=0;i<60;i++) _dozerTrackPath.push([cy+radius,straight/2-straight*i/60]);
   for(let i=0;i<60;i++){const a=Math.PI*i/60;_dozerTrackPath.push([cy+radius*Math.cos(a),-straight/2-radius*Math.sin(a)]);}
   for(let i=0;i<60;i++) _dozerTrackPath.push([cy-radius,-straight/2+straight*i/60]);
-  for(let i=0;i<60;i++){const a=Math.PI+Math.PI*i/60;_dozerTrackPath.push([cy+radius*Math.cos(a),straight/2+radius*Math.sin(a)]);}
+  // Priekinis pusapskritimis turi išsigaubti į priekį (+Z), o ne į korpusą.
+  // Ankstesnis kampų intervalas PI..2PI lenkė trinkeles į vidų, todėl priekyje
+  // susidarydavo tarpas ir vikšras vizualiai neapsisukdavo visu ratu.
+  for(let i=0;i<60;i++){const a=Math.PI*i/60;_dozerTrackPath.push([cy-radius*Math.cos(a),straight/2+radius*Math.sin(a)]);}
 })();
 function _dozerTrackPose(index,offset){
   const n=_dozerTrackPath.length, p=_dozerTrackPath[(index%n+n)%n];

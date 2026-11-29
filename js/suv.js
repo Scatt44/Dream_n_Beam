@@ -4,7 +4,7 @@
   new T.GLTFLoader().load('assets/models/suv_v1.glb?v=23',gltf=>{
     const model=gltf.scene;
     model.updateMatrixWorld(true);
-    model.position.y=.42; // ratų apačia liečia žemę
+    model.position.y=0; // modelio apačia lygiuojama su žeme; ankstesnis .42 kėlė visą automobilį
     let wheelSource=null;
     model.traverse(o=>{
       if(!o.isMesh) return;
@@ -32,22 +32,34 @@
       }catch(e){}
     });
     if(wheelSource){
-      const wheelMat=wheelSource.material;
-      // Viena GLB rato geometrija buvo palikta ties (0,0,0), todėl matėsi neteisingoje vietoje.
-      // Sukuriame keturis tikrus ratus: ašis X, centrai ties kėbulo ratų arkomis.
+      // Kopijuojame visą originalų rato mazgą (ne vien geometriją), kad
+      // išliktų GLB rato ašies orientacija ir mastelis.
       for(const x of [-.94,.94]){
         for(const z of [-1.58,1.58]){
-          const wheel=new T.Mesh(wheelSource.geometry,wheelMat);
+          const wheel=wheelSource.clone();
           wheel.name='suv-wheel-fixed';
-          wheel.position.set(x,.40,z);
+          wheel.visible=true;
+          wheel.position.set(x,.395,z);
           wheel.castShadow=true;
           wheel.receiveShadow=true;
           model.add(wheel);
+
+          // Tvarkingi metaliniai stebulės dangteliai abiejose automobilio pusėse.
+          const cap=new T.Mesh(
+            new T.CylinderGeometry(.205,.205,.035,32),
+            new T.MeshStandardMaterial({color:0x9da3a8,metalness:.72,roughness:.32})
+          );
+          cap.name='suv-wheel-hubcap';
+          cap.rotation.z=Math.PI/2;
+          cap.position.set(Math.sign(x)*1.075,.395,z);
+          cap.castShadow=true;
+          cap.receiveShadow=true;
+          model.add(cap);
         }
       }
     }
     for(const child of car.children) child.visible=false;
     car.add(model);
-    console.info('SUV V23: 4 ratai pritvirtinti, kėbulo spalvos suvienodintos');
+    console.info('SUV V24: 4 teisingai orientuoti ratai, stebulės ir aukštis sutvarkyti');
   },undefined,e=>console.error('Nepavyko įkelti SUV GLB:',e));
 })();
