@@ -9,7 +9,6 @@ const clk=new T.Clock();
   let moving=false,sp=0,running=!!(keys.ShiftLeft||keys.ShiftRight);
 
   if(inCar) drive(dt);
-  else if(inDozer) { dozerUpdate(dt); }
   else if(bld){
     const k=bld.k;
     // Statytojas eina į pasirinkto namo vietą. Ankstesnė versija skaitė
@@ -77,9 +76,7 @@ const clk=new T.Clock();
     aL.rotation.x*=.8;
   }
 
-  const tp=inDozer?dozer.position:(inCar?car.position:ch.position),dd=(inCar||inDozer)?dist*1.5:dist;
-  if(!inDozer)dozerUpdate(dt);
-  if(!inCar&&!inDozer)ch.position.y=groundHeight(ch.position.x,ch.position.z);
+  const tp=inCar?car.position:ch.position,dd=inCar?dist*1.5:dist;
   evUpd();envUpd(dt);
   if(!houseInside && !inCar && !bld && houseNear()){
     $('houseInside').hidden=false;

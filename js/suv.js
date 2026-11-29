@@ -28,15 +28,24 @@
     gltf.scene.traverse(o => {
       if (!o.isMesh || !o.geometry) return;
       fixColors(o.geometry);
-      if (o.name === 'wheel') { wheelGeo = o.geometry; return; }
+      if (o.name === 'wheel') { wheelGeo = o.geometry.clone(); return; }
+      const geometry = o.geometry.clone();
+      geometry.applyMatrix4(o.matrixWorld);
       const isUp = o.name.startsWith('paintUp'), isLo = o.name.startsWith('paintLo');
-      const mesh = new T.Mesh(o.geometry, isUp ? upMat : isLo ? loMat : trimMat);
+      const mesh = new T.Mesh(geometry, isUp ? upMat : isLo ? loMat : trimMat);
       mesh.castShadow = true; mesh.receiveShadow = false;
       shell.add(mesh);
       // spalvų paletė (environment.js) perdažo šiuos tinklus
       try { if (isUp) pu.push(mesh); else if (isLo) pl.push(mesh); } catch (e) {}
     });
     if (!wheelGeo) { console.error('suv_v1.glb: nėra ratų'); return; }
+
+    // Visą GLB geometriją perkelti į bendrą automobilio koordinačių sistemą,
+    // tada nuleisti tiksliai ant ratų/žemės – nepalikti paslėpto poslinkio.
+    shell.updateMatrixWorld(true);
+    const bounds = new T.Box3().setFromObject(shell);
+    const center = bounds.getCenter(new T.Vector3());
+    shell.position.set(-center.x, -bounds.min.y, -center.z);
 
     // paslėpti senus kaladėlių elementus
     car.children.forEach(o => { if (o.isMesh) o.visible = false; });

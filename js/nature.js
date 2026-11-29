@@ -220,3 +220,39 @@ function natureUpdate(dt, elapsed) {
   }
   console.info('Build Cruiser Nature V7:', loaded.size + '/' + entries.length, 'modelių įkelta');
 })();
+
+
+// V18: pašalina instancijuotus medžius, akmenis ir augalus buldozerio kelyje.
+function _natureEraseNear(x, z, radius) {
+  const r2 = radius * radius;
+  const removed = [];
+  for (const key of Object.keys(_nature)) {
+    const asset = _nature[key];
+    const kept = [];
+    for (const item of asset.placements) {
+      if ((item.x-x)*(item.x-x) + (item.z-z)*(item.z-z) <= r2) {
+        removed.push(item);
+      } else {
+        kept.push(item);
+      }
+    }
+    if (kept.length === asset.placements.length) continue;
+    asset.placements = kept;
+    for (const part of asset.parts) {
+      for (let i=0; i<kept.length; i++) {
+        const item = kept[i];
+        part.mesh.setMatrixAt(i, _natureMatrix(item.x, 0, item.z, item.yaw, item.scale));
+      }
+      part.mesh.count = kept.length;
+      part.mesh.instanceMatrix.needsUpdate = true;
+      part.mesh.computeBoundingSphere();
+    }
+  }
+  if (removed.length) {
+    for (let i=obs.length-1; i>=0; i--) {
+      const obstacle=obs[i];
+      if (removed.some(item => Math.abs(item.x-obstacle[0])<0.001 && Math.abs(item.z-obstacle[1])<0.001)) obs.splice(i,1);
+    }
+  }
+  return removed.length;
+}

@@ -18,7 +18,6 @@ function render(){
 $('bb').onclick=()=>{if(bld)return;if(done[sel]||lock(sel)){sel=S.findIndex((s,k)=>!done[k]&&!lock(k));if(sel<0)sel=0;sm=st=-1}render();$('pn').hidden=false};
 $('x').onclick=()=>$('pn').hidden=true;
 $('go').onclick=()=>{const s=S[sel];
- if(typeof isBuildAreaFlat==='function'&&!isBuildAreaFlat(H.position.x,H.position.z))return toast('Statyti negalima: pirmiausia išlygink visą namo vietą buldozeriu su nuleistu kaušu.',4200);
  if(sm<0||st<0)return toast('Pasirink medžiagą ir įrankį.');
  if(sm!=s.ok[0])return toast(`„${s.m[sm]}“ netinka. ${s.hm}`,3600);
  if(st!=s.ok[1])return toast(`„${s.t[st]}“ netinka. ${s.ht}`,3600);

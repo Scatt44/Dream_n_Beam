@@ -28,39 +28,189 @@ function evUpd(){const e=$('ev'),near=Math.hypot(ch.position.x-car.position.x,ch
 $('ev').onclick=()=>{if(!inCar){audStart();inCar=true;ch.visible=false;spd=0;hd2=car.rotation.y;$('pn').hidden=true;toast('Važiuok: lazdelė pirmyn – gazas, atgal – stabdis ir atbulinė, į šonus – vairas.',4000)}
  else{inCar=false;spd=0;ch.position.set(car.position.x+Math.cos(hd2)*2.7,0,car.position.z-Math.sin(hd2)*2.7);ch.rotation.y=hd2;ch.visible=true}};
 
-// ===== BULDOZERIS: valdoma technika su pakeliamu/nuleidžiamu peiliu =====
-const dozer=new T.Group();dozer.name='buldozer';dozer.position.set(-9,0,5);sc.add(dozer);
-let inDozer=false,dozerSpeed=0,dozerHeading=0,bladeRaised=true,bladePivot;
-const dozerOb=[-9,5,2.2];obs.push(dozerOb);
-const dm=c=>new T.MeshStandardMaterial({color:c,roughness:.72,metalness:.12});
-function dbox(w,h,d,c,x,y,z,parent=dozer,mat=null){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat||dm(c));m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-// Variklio korpusas, gaubtas ir radiatorius
-dbox(2.05,.72,2.75,0xd69b16,0,.83,-.15);dbox(1.78,.16,1.65,0xf0b51e,0,1.52,-.42);dbox(1.86,.52,.32,0x333b3d,0,.93,-1.58);
-for(let i=0;i<9;i++)dbox(.07,.31,.025,0x899092,-.68+i*.17,1.02,-1.77);
-// Tikroviški vikšrai su ratukais ir atskirais grandinės nareliais
-for(const x of [-.92,.92]){const tg=new T.Group();tg.position.set(x,.55,0);dozer.add(tg);
- const sh=new T.Shape();sh.moveTo(-1.08,-.43);sh.lineTo(1.08,-.43);sh.absarc(1.08,0,.43,-Math.PI/2,Math.PI/2,false);sh.lineTo(-1.08,.43);sh.absarc(-1.08,0,.43,Math.PI/2,Math.PI*1.5,false);const belt=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.18,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.025,bevelThickness:.025}),dm(0x292d2f));belt.rotation.x=Math.PI/2;belt.position.z=-.09;tg.add(belt);
- for(const z of [-1.05,-.52,0,.52,1.05]){const w=new T.Mesh(new T.CylinderGeometry(.32,.32,.22,24),dm(0x454a4c));w.rotation.z=Math.PI/2;w.position.set(0,-.02,z);tg.add(w);const h=new T.Mesh(new T.CylinderGeometry(.15,.15,.24,20),dm(0xa0a3a0));h.rotation.z=Math.PI/2;h.position.set(0,-.02,z);tg.add(h)}
- for(let i=0;i<24;i++){const a=i/24*Math.PI*2,p=new T.Mesh(new T.BoxGeometry(.19,.07,.16),dm(0x555b5d));p.position.set(Math.cos(a)*.43,.12,Math.sin(a)*1.3);tg.add(p)}}
-// Kabina, stikliniai langai, sėdynė, vairas
-const glassMat=new T.MeshStandardMaterial({color:0x83c5d9,transparent:true,opacity:.42,roughness:.15});
-dbox(1.48,.12,1.2,0x292f31,0,1.78,.7);for(const x of [-.68,.68])for(const z of [.2,1.18])dbox(.09,1.18,.09,0x343a3b,x,2.28,z);
-dbox(1.28,.08,.09,0x343a3b,0,2.84,.2);dbox(1.28,.08,.09,0x343a3b,0,2.84,1.18);
-dbox(1.22,.78,.035,0x7bb5c7,0,2.32,.17,dozer,glassMat);dbox(1.22,.78,.035,0x7bb5c7,0,2.32,1.17,dozer,glassMat);
-dbox(.13,.68,.035,0x7bb5c7,-.65,2.32,.68,dozer,glassMat);dbox(.13,.68,.035,0x7bb5c7,.65,2.32,.68,dozer,glassMat);
-dbox(.58,.16,.48,0x292b2d,0,1.94,.7);dbox(.55,.5,.12,0x252729,0,2.03,.94);
-const steering=new T.Mesh(new T.TorusGeometry(.22,.025,10,24),dm(0x222222));steering.position.set(.28,2.03,.48);steering.rotation.x=.55;dozer.add(steering);
-// Kaušo hidraulinės svirtys ir platus plieninis lyginimo peilis
-const arms=new T.Group();arms.position.set(0,1.05,1.18);dozer.add(arms);
-for(const x of [-.82,.82]){const a=new T.Mesh(new T.BoxGeometry(.18,.2,1.55),dm(0x8d6510));a.position.set(x,-.02,.72);a.rotation.x=-.12;arms.add(a);const cyl=new T.Mesh(new T.CylinderGeometry(.14,.14,.24,20),dm(0x4d5152));cyl.rotation.z=Math.PI/2;cyl.position.set(x,-.08,1.35);arms.add(cyl)}
-bladePivot=new T.Group();bladePivot.position.set(0,-.25,1.7);arms.add(bladePivot);
-const blade=new T.Mesh(new T.BoxGeometry(2.85,.95,.22),dm(0x697277));blade.position.set(0,-.18,.18);blade.rotation.x=-.12;blade.castShadow=true;bladePivot.add(blade);
-const edge=new T.Mesh(new T.BoxGeometry(2.9,.13,.3),dm(0x303638));edge.position.set(0,-.69,.2);bladePivot.add(edge);
-function setBlade(up){bladeRaised=up;bladePivot.rotation.x=up?-.48:.16;toast(up?'Kaušas pakeltas':'Kaušas nuleistas – lygina žemę',1500)}
-function toggleDozer(){if(!inDozer){if(Math.hypot(ch.position.x-dozer.position.x,ch.position.z-dozer.position.z)>5)return toast('Prieik arčiau buldozerio, kad galėtum įlipti.');inDozer=true;inCar=false;spd=0;sc.remove(ch);dozer.add(ch);ch.position.set(0,1.82,.55);ch.rotation.set(0,0,0);ch.visible=true;$('pn').hidden=true;$('ev').hidden=true;$('dozerControls').hidden=false;toast('W/S – važiuoti, A/D – vairuoti. R/F arba mygtukai – kaušas.')}else{inDozer=false;dozerSpeed=0;dozer.remove(ch);sc.add(ch);ch.position.set(dozer.position.x+2.7,groundHeight(dozer.position.x+2.7,dozer.position.z),dozer.position.z);ch.rotation.y=dozerHeading;$('dozerControls').hidden=true;evUpd()}}
-$('dozerEnter').onclick=toggleDozer;addEventListener('keydown',e=>{if(e.code==='KeyR')setBlade(true);if(e.code==='KeyF')setBlade(false)});$('dozerExit').onclick=toggleDozer;$('bladeUp').onclick=()=>setBlade(true);$('bladeDown').onclick=()=>setBlade(false);
-function driveDozer(dt){const ix=jx+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iy=jy+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0),th=cl(-iy,-1,1),sr=cl(ix,-1,1);
- dozerSpeed+=th*(th*dozerSpeed<0?18:7)*dt;if(Math.abs(th)<.1)dozerSpeed*=1-Math.min(1,1.5*dt);dozerSpeed=cl(dozerSpeed,-4,9);dozerHeading-=sr*1.15*cl(dozerSpeed/3,-1,1)*dt;
- dozer.position.x=cl(dozer.position.x+Math.sin(dozerHeading)*dozerSpeed*dt,-140,140);dozer.position.z=cl(dozer.position.z+Math.cos(dozerHeading)*dozerSpeed*dt,-140,140);dozer.rotation.y=dozerHeading;dozerOb[0]=dozer.position.x;dozerOb[1]=dozer.position.z;dozer.position.y=groundHeight(dozer.position.x,dozer.position.z);
- if(!bladeRaised&&Math.abs(dozerSpeed)>.25)flattenUnderDozer();if(!Object.keys(dr).length){const df=((dozerHeading+Math.PI-yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;yaw+=df*Math.min(1,dt*1.6)}}
-function dozerUpdate(dt){if(inDozer)driveDozer(dt);else $('dozerEnter').hidden=!(Math.hypot(ch.position.x-dozer.position.x,ch.position.z-dozer.position.z)<5)}
+
+// ===== BULDOZERIS V2: vikšrinis CAT tipo buldozeris + fizinės kliūtys =====
+const dozer = new T.Group();
+dozer.name = 'tracked-bulldozer';
+dozer.position.set(-9, 0, 5);
+sc.add(dozer);
+let inDozer = false, dozerSpeed = 0, dozerHeading = 0, bladeRaised = true;
+let _dozerLastX = dozer.position.x, _dozerLastZ = dozer.position.z, _dozerPaintDistance = 0;
+const _dozerSoilMat = new T.MeshStandardMaterial({color:0x76502f,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-1});
+const _dozerSoilGeo = new T.PlaneGeometry(3.35,0.9);
+function _dozerPaintSoil(x,z,yaw){
+  const patch = new T.Mesh(_dozerSoilGeo,_dozerSoilMat);
+  patch.rotation.set(-Math.PI/2,0,0);
+  patch.position.set(x,0.004,z);
+  patch.rotation.order='YXZ';
+  patch.rotation.y=yaw;
+  patch.receiveShadow=false; patch.castShadow=false; patch.renderOrder=2;
+  patch.name='dozer-levelled-brown-soil'; sc.add(patch);
+}
+function _dozerProcessGround(x,z){
+  // Nuvalo visus instancijuotus gamtos objektus per visą vikšrų / peilio plotį.
+  if(typeof _natureEraseNear==='function') _natureEraseNear(x,z,2.35);
+}
+function _dozerMarkTravelled(x,z,yaw,paint){
+  const dx=x-_dozerLastX, dz=z-_dozerLastZ;
+  if(paint){
+    _dozerPaintDistance += Math.hypot(dx,dz);
+    if(_dozerPaintDistance>=0.48){
+      _dozerPaintSoil(x,z,yaw);
+      _dozerPaintDistance=0;
+    }
+  } else {
+    _dozerPaintDistance=0;
+  }
+  _dozerLastX=x; _dozerLastZ=z;
+}
+const dozerOb = [dozer.position.x, dozer.position.z, 2.35];
+obs.push(dozerOb);
+
+const dzMat = (color, roughness=.72, metalness=.08) =>
+  new T.MeshStandardMaterial({color, roughness, metalness});
+const dzYellow = dzMat(0xe3ad18, .58, .12);
+const dzDarkYellow = dzMat(0xb77d0c, .68, .1);
+const dzBlack = dzMat(0x252a2c, .9, .02);
+const dzRubber = dzMat(0x171a1b, .96, 0);
+const dzSteel = dzMat(0x687176, .48, .52);
+const dzGlass = new T.MeshStandardMaterial({color:0x91c8d8,roughness:.16,metalness:.12,transparent:true,opacity:.58});
+function dzBox(parent,w,h,d,mat,x,y,z,bevel=0){
+  const g = new T.BoxGeometry(w,h,d);
+  const m = new T.Mesh(g,mat);
+  m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m);
+  return m;
+}
+function dzCylinder(parent,r1,r2,len,mat,x,y,z,rotZ=Math.PI/2){
+  const m = new T.Mesh(new T.CylinderGeometry(r1,r2,len,24),mat);
+  m.rotation.z=rotZ; m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
+}
+// Apatinis važiuoklės rėmas ir masyvus variklio skyrius.
+dzBox(dozer,1.72,.46,3.35,dzBlack,0,.73,-.05);
+dzBox(dozer,1.62,.94,1.72,dzYellow,0,1.34,.78);
+dzBox(dozer,1.55,.16,1.65,dzDarkYellow,0,1.88,.78);
+dzBox(dozer,1.52,.74,.28,dzBlack,0,1.38,1.66);
+for(let i=0;i<10;i++) dzBox(dozer,.075,.43,.035,dzSteel,-.67+i*.15,1.38,1.82);
+// Galiniai aptarnavimo dangčiai, grotelės ir išmetimo vamzdis.
+dzBox(dozer,1.48,.42,.18,dzYellow,0,1.24,-1.78);
+for(let i=0;i<8;i++) dzBox(dozer,.07,.27,.025,dzSteel,-.55+i*.157,1.25,-1.89);
+const exhaust=dzCylinder(dozer,.075,.075,.56,dzBlack,.52,2.04,.35,0);
+dzBox(dozer,.22,.08,.22,dzBlack,.52,2.34,.35);
+// Kabina su stogu, tvirtais statramsčiais ir stiklais.
+dzBox(dozer,1.42,.12,1.48,dzBlack,0,1.98,-.73);
+for(const x of [-.65,.65]){
+  dzBox(dozer,.09,1.14,.10,dzBlack,x,2.55,-1.34);
+  dzBox(dozer,.09,1.14,.10,dzBlack,x,2.55,-.12);
+}
+dzBox(dozer,1.28,.075,.09,dzBlack,0,3.12,-1.34);
+dzBox(dozer,1.28,.075,.09,dzBlack,0,3.12,-.12);
+dzBox(dozer,1.18,.78,.025,dzGlass,0,2.57,-1.285);
+dzBox(dozer,1.18,.78,.025,dzGlass,0,2.57,-.175);
+dzBox(dozer,.025,.78,1.08,dzGlass,-.695,2.57,-.73);
+dzBox(dozer,.025,.78,1.08,dzGlass,.695,2.57,-.73);
+dzBox(dozer,1.5,.16,1.62,dzYellow,0,3.18,-.73);
+dzBox(dozer,.56,.08,.52,dzBlack,0,2.1,-.72); // sėdynė
+// Tikroviškesni vikšrai: guminė grandinė, ritinėliai ir atskiros metalinės trinkelės.
+const trackGroups=[];
+for(const side of [-1,1]){
+  const tg=new T.Group(); tg.position.set(side*1.03,.66,0); dozer.add(tg); trackGroups.push(tg);
+  const ring=new T.Mesh(new T.TorusGeometry(.56,.19,12,40),dzRubber);
+  ring.scale.set(1.72,1,1); ring.rotation.y=Math.PI/2; ring.position.z=0;
+  ring.castShadow=true; tg.add(ring);
+  // vidinė važiuoklės plokštė
+  dzBox(tg,.18,.72,2.65,dzBlack,0,0,0);
+  for(const z of [-1.03,-.52,0,.52,1.03]){
+    dzCylinder(tg,.31,.31,.27,dzMat(0x454b4e,.7,.3),0,0,z);
+    dzCylinder(tg,.15,.15,.29,dzSteel,0,0,z);
+  }
+  for(let i=0;i<18;i++){
+    const z=-1.28+i*(2.56/17);
+    dzBox(tg,.22,.10,.13,dzMat(0x555b5d,.8,.25),side>0?.115:-.115,-.48,z);
+  }
+}
+// Buldozerio priekinės pakėlimo svirtys.
+const bladeArms=new T.Group(); bladeArms.position.set(0,.92,1.34); dozer.add(bladeArms);
+for(const x of [-.77,.77]){
+  const arm=dzBox(bladeArms,.19,.20,1.62,dzDarkYellow,x,.03,.63);
+  arm.rotation.x=-.16;
+  dzCylinder(bladeArms,.16,.16,.25,dzSteel,x,.03,1.36);
+}
+const bladePivot=new T.Group(); bladePivot.position.set(0,-.06,1.58); bladeArms.add(bladePivot);
+const bladeFace=dzBox(bladePivot,2.9,1.02,.20,dzSteel,0,-.17,.12);
+bladeFace.rotation.x=-.12;
+const bladeCut=dzBox(bladePivot,2.94,.14,.27,dzBlack,0,-.72,.17);
+for(let i=0;i<9;i++) dzBox(bladePivot,.035,.035,.025,dzMat(0xc6c9c9,.35,.7),-1.25+i*.312,-.69,.32);
+// Sėdynės vairas ir valdymo svirtys.
+const wheelGroup=new T.Group(); wheelGroup.position.set(.25,2.18,-.62); wheelGroup.rotation.x=.5; dozer.add(wheelGroup);
+const steeringWheel=new T.Mesh(new T.TorusGeometry(.19,.025,10,24),dzBlack); wheelGroup.add(steeringWheel);
+for(const x of [-.36,.36]) dzCylinder(dozer,.035,.035,.48,dzBlack,x,2.15,-.42,0);
+
+// Įlipus naudojamas esamas žmogeliuko modelis – jis persodinamas į kabiną.
+function enterDozer(){
+  if(!inDozer){
+    if(Math.hypot(ch.position.x-dozer.position.x,ch.position.z-dozer.position.z)>5.2) return;
+    inCar=false; spd=0; inDozer=true; dozerSpeed=0; _dozerLastX=dozer.position.x; _dozerLastZ=dozer.position.z; _dozerPaintDistance=0;
+    if(ch.parent) ch.parent.remove(ch);
+    dozer.add(ch); ch.position.set(0,2.02,-.72); ch.rotation.set(0,Math.PI,0); ch.visible=true;
+    $('pn').hidden=true; $('ev').hidden=true; $('cc').hidden=true;
+    $('dozerControls').hidden=false; $('bb').style.display='none';
+    toast('Buldozeris: važiuok vairalazde arba WASD. Kaušas: R / F.',3500);
+  } else {
+    inDozer=false; dozerSpeed=0;
+    dozer.remove(ch); sc.add(ch);
+    ch.position.set(dozer.position.x+Math.cos(dozerHeading)*3.1,0,dozer.position.z-Math.sin(dozerHeading)*3.1);
+    ch.rotation.set(0,dozerHeading,0);
+    $('dozerControls').hidden=true; $('bb').style.display='';
+    evUpd();
+  }
+}
+function setDozerBlade(up){
+  bladeRaised=up;
+  bladePivot.rotation.x=up?-.38:.18;
+  toast(up?'Kaušas pakeltas':'Kaušas nuleistas',1300);
+}
+$('dozerEnter').onclick=enterDozer;
+$('dozerExit').onclick=enterDozer;
+$('bladeUp').onclick=()=>setDozerBlade(true);
+$('bladeDown').onclick=()=>setDozerBlade(false);
+addEventListener('keydown',e=>{
+  if(inDozer && (e.code==='KeyR'||e.code==='KeyF')){
+    setDozerBlade(e.code==='KeyR');
+  }
+});
+function driveDozer(dt){
+  const ix=cl(jx+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),-1,1);
+  const iy=cl(jy+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0),-1,1);
+  const th=-iy;
+  dozerSpeed+=th*(th*dozerSpeed<0?22:8)*dt;
+  if(Math.abs(th)<.1) dozerSpeed*=1-Math.min(1,1.8*dt);
+  dozerSpeed=cl(dozerSpeed,-4.5,8);
+  dozerHeading-=ix*1.05*cl(dozerSpeed/3,-1,1)*dt;
+  const nx=cl(dozer.position.x+Math.sin(dozerHeading)*dozerSpeed*dt,-70,70);
+  const nz=cl(dozer.position.z+Math.cos(dozerHeading)*dozerSpeed*dt,-70,70);
+  // Buldozeris išstumia / pašalina augalus, medžius ir akmenis savo kelyje.
+  _dozerProcessGround(nx,nz);
+  // Kitos transporto priemonės vis dar yra kietos kliūtys.
+  let blocked=false;
+  for(const o of obs){
+    if(o===dozerOb) continue;
+    const dx=nx-o[0], dz=nz-o[1], q=Math.hypot(dx,dz), min=o[2]+2.05;
+    if(q<min){blocked=true;break;}
+  }
+  if(!blocked){
+    dozer.position.x=nx;dozer.position.z=nz;
+    _dozerMarkTravelled(nx,nz,dozerHeading,!bladeRaised && Math.abs(dozerSpeed)>.2);
+  } else dozerSpeed=0;
+  dozer.position.y=0;
+  dozer.rotation.y=dozerHeading;
+  dozerOb[0]=dozer.position.x; dozerOb[1]=dozer.position.z;
+  for(const tg of trackGroups) tg.rotation.z += dozerSpeed*dt*.34;
+  if(!Object.keys(dr).length){
+    const df=((dozerHeading+Math.PI-yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+    yaw+=df*Math.min(1,dt*1.5);
+  }
+}
+function dozerUpdate(){
+  const e=$('dozerEnter');
+  if(!inDozer) e.hidden=!(Math.hypot(ch.position.x-dozer.position.x,ch.position.z-dozer.position.z)<5.2);
+}
