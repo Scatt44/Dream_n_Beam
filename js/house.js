@@ -12,7 +12,19 @@ function houseBox(parent,w,h,d,color,x,y,z,opts={}){
  const m=new T.Mesh(new T.BoxGeometry(w,h,d),houseMat(color));
  m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
-function houseClear(g){while(g.children.length){const o=g.children.pop();if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose();}}
+function houseClear(g){
+ while(g.children.length){
+  const o=g.children[g.children.length-1];
+  g.remove(o);
+  o.traverse?.(node=>{
+   if(node.geometry)node.geometry.dispose();
+   if(node.material){
+    if(Array.isArray(node.material))node.material.forEach(m=>m.dispose());
+    else node.material.dispose();
+   }
+  });
+ }
+}
 function houseWindow(parent,x,y,z,side){
  const g=new T.Group();g.position.set(x,y,z);parent.add(g);
  const wide=houseCfg.window==='small'?0.85:houseCfg.window==='panoramic'?2.45:1.45;
@@ -30,7 +42,10 @@ function houseWindow(parent,x,y,z,side){
   houseBox(g,wide-.12,.055,.06,fc,0,0,-.12);
  }
  if(side)g.rotation.y=Math.PI/2;
- add(2,parent,g);
+ // Langų grupė registruojama statybų progresui (nepriklauso houseBuild lokaliai funkcijai).
+ g.userData.s=g.scale.clone();
+ g.visible=false;
+ P[2].push(g);
 }
 function houseDoor(){
  const g=houseParts.doors;
@@ -160,7 +175,7 @@ houseBuild();
 
 // Redaktoriaus valdikliai
 $('houseEdit').onclick=()=>{$('housePanel').hidden=false;houseUI();};
-$('houseClose').onclick=()=>{$('housePanel').hidden=true;housePlaceMode=false;$('houseMoveHint').textContent='Pasirink vietą, tada bakstelėk žemę.';};
+$('houseClose').onclick=()=>{$('housePanel').hidden=true;if(housePlaceMode){housePlaceMode=false;$('houseMoveHint').textContent='Vietos pasirinkimas atšauktas.';}};
 for(const [id,key] of [['houseShape','shape'],['doorType','door'],['windowType','window'],['roofType','roof'],
  ['wallColor','wallColor'],['doorColor','doorColor'],['windowColor','windowColor'],['roofColor','roofColor']]){
  $(id).addEventListener('change',e=>houseChange(key,e.target.value));
@@ -174,13 +189,22 @@ $('houseInside').onclick=()=>{houseSetInside(true);$('houseInside').hidden=true;
 $('houseOutside').onclick=()=>{houseSetInside(false);$('houseInside').hidden=false;$('houseOutside').hidden=true;};
 const _houseRay=new T.Raycaster(),_houseNdc=new T.Vector2();
 R.domElement.addEventListener('pointerup',e=>{
- if(!housePlaceMode || e.target!==R.domElement)return;
- _houseNdc.x=(e.clientX/innerWidth)*2-1;_houseNdc.y=-(e.clientY/innerHeight)*2+1;
+ if(!housePlaceMode)return;
+ // Tik bakstelėjimas 3D vaizde; koordinatės skaičiuojamos pagal tikrą canvas dydį.
+ const rect=R.domElement.getBoundingClientRect();
+ if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return;
+ e.preventDefault();
+ _houseNdc.x=((e.clientX-rect.left)/rect.width)*2-1;
+ _houseNdc.y=-((e.clientY-rect.top)/rect.height)*2+1;
  _houseRay.setFromCamera(_houseNdc,cam);
- const hit=_houseRay.intersectObject(gr,false)[0];
- if(!hit)return;
- H.position.x=cl(hit.point.x,-55,55);H.position.z=cl(hit.point.z,-55,55);
+ const hits=_houseRay.intersectObject(gr,false);
+ if(!hits.length){toast('Nepavyko pasirinkti vietos. Bakstelėk žemės plotą.');return;}
+ const point=hits[0].point;
+ H.position.x=cl(point.x,-55,55);
+ H.position.z=cl(point.z,-55,55);
+ H.position.y=0;
+ H.updateMatrixWorld(true);
  housePlaceMode=false;
- $('houseMoveHint').textContent='Namo vieta pakeista.';
+ $('houseMoveHint').textContent='Namo vieta pakeista. Gali pradėti statyti.';
  toast('Namo vieta pasirinkta.');
 });

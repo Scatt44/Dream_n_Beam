@@ -10,17 +10,20 @@ const clk=new T.Clock();
 
   if(inCar) drive(dt);
   else if(bld){
-    const k=bld.k,a=P[k],o=a[Math.min(Math.floor(bld.p*a.length),a.length-1)],
-      at=o.userData.at.clone(),dx=at.x-ch.position.x,dz=at.z-ch.position.z,d=Math.hypot(dx,dz);
-    if(d>.4){
+    const k=bld.k;
+    // Statytojas eina į pasirinkto namo vietą. Ankstesnė versija skaitė
+    // neegzistuojantį userData.at lauką ir sustabdydavo visą žaidimo ciklą.
+    const target=new T.Vector3(H.position.x,0,H.position.z+5.2);
+    const dx=target.x-ch.position.x,dz=target.z-ch.position.z,d=Math.hypot(dx,dz);
+    if(d>.65){
       ch.position.x+=dx/d*6*dt;
       ch.position.z+=dz/d*6*dt;
       ch.rotation.y=Math.atan2(dx,dz);
       moving=true;sp=1;
     } else {
-      const wp=new T.Vector3();o.getWorldPosition(wp);
-      ch.rotation.y=Math.atan2(wp.x-ch.position.x,wp.z-ch.position.z);
-      bld.p=Math.min(1,bld.p+dt/S[k].dur);prog(k,bld.p);
+      ch.rotation.y=Math.atan2(H.position.x-ch.position.x,H.position.z-ch.position.z);
+      bld.p=Math.min(1,bld.p+dt/S[k].dur);
+      prog(k,bld.p);
       aR.rotation.x=-1.6+Math.sin(tmr*12)*.7;
       $('pb').style.width=bld.p*100+'%';
     }
