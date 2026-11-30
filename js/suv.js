@@ -37,9 +37,10 @@ function _suvMat(hex, rough = .75, metal = 0) {
         amber = _suvMat(0xff9a1a, .5), plate = _suvMat(0xeeeeee, .7);
 
   tail.emissive = new T.Color(0x8f0000); tail.emissiveIntensity = 0; window.suvTailMaterial = tail;
+  lamp.emissive = new T.Color(0xffe3a0); lamp.emissiveIntensity = 0; window.suvHeadlampMaterial = lamp;
 
   // Kėbulas: apatinė dalis (kapotas + šonai + galas) ir kabina
-  extrude([[2.32, .82], [2.36, 1.18], [1.35, 1.32], [.92, 1.42], [.90, 1.42], [-2.20, 1.42], [-2.40, 1.36], [-2.42, .82]], 1.94, suvPaint);
+  extrude([[2.32, .82], [2.36, 1.235], [1.35, 1.34], [.92, 1.42], [.90, 1.42], [-2.20, 1.42], [-2.40, 1.36], [-2.42, .82]], 1.94, suvPaint);
   extrude([[.90, 1.42], [.40, 2.04], [-2.04, 2.04], [-2.22, 1.42]], 1.78, suvPaint);
 
   // Stiklai
@@ -86,7 +87,7 @@ function _suvMat(hex, rough = .75, metal = 0) {
     bx(.2, .05, .05, black, s * .98, 1.5, .88);
     bx(.12, .2, .22, suvPaint, s * 1.08, 1.55, .88);
     for (const zc of [1.45, -1.45]) {
-      const outer = .69, inner = .56, cy = .55, pts = [];
+      const outer = .62, inner = .505, cy = .495, pts = [];
       for (let i = 0; i <= 12; i++) {
         const a = Math.PI - i * Math.PI / 12;
         pts.push([zc + Math.cos(a) * outer, cy + Math.sin(a) * outer]);
@@ -103,13 +104,20 @@ function _suvMat(hex, rough = .75, metal = 0) {
   // Ratai (sukasi ir pasisuka su vairu – juos valdo vehicle.js per wh masyvą)
   const tireM = _suvMat(0x1b1b1d, .95), rimM = _suvMat(0xd0d4d8, .35, .5), darkM = _suvMat(0x5a5e63, .6, .3);
   for (const [x, z, f] of [[-.93, 1.45, 1], [.93, 1.45, 1], [-.93, -1.45, 0], [.93, -1.45, 0]]) {
-    const s = new T.Group(), r = new T.Group(); s.position.set(x, .55, z); r.userData.rad = .55;
+    const s = new T.Group(), r = new T.Group(); s.position.set(x, .495, z); r.userData.rad = .495;
     const cyl = (rt, rb, h, seg, mat) => { const m = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg), mat); m.rotation.z = Math.PI / 2; m.castShadow = true; r.add(m); return m; };
-    cyl(.55, .55, .36, 14, tireM);
-    cyl(.35, .35, .375, 6, rimM);
-    cyl(.20, .20, .385, 8, darkM);
-    for (let k = 0; k < 3; k++) { const sp = new T.Mesh(new T.BoxGeometry(.34, .05, .50), darkM); sp.rotation.x = k * Math.PI / 3; r.add(sp); }
-    cyl(.08, .08, .40, 8, rimM);
+    cyl(.495, .495, .36, 14, tireM);
+    cyl(.315, .315, .375, 10, rimM);
+    cyl(.18, .18, .385, 10, darkM);
+    for (let k = 0; k < 5; k++) {
+      const a = k * Math.PI * 2 / 5;
+      const sp = new T.Mesh(new T.BoxGeometry(.065, .29, .085), rimM);
+      sp.position.set(0, Math.cos(a) * .145, Math.sin(a) * .145);
+      sp.rotation.x = -a;
+      sp.castShadow = true;
+      r.add(sp);
+    }
+    cyl(.075, .075, .40, 8, rimM);
     s.add(r); g.add(s); wh.push([s, r, f]);
   }
 
