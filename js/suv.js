@@ -40,7 +40,7 @@ function _suvMat(hex, rough = .75, metal = 0) {
   lamp.emissive = new T.Color(0xffe3a0); lamp.emissiveIntensity = 0; window.suvHeadlampMaterial = lamp;
 
   // Kėbulas: apatinė dalis (kapotas + šonai + galas) ir kabina
-  extrude([[2.32, .82], [2.36, 1.235], [1.35, 1.34], [.92, 1.42], [.90, 1.42], [-2.20, 1.42], [-2.40, 1.36], [-2.42, .82]], 1.94, suvPaint);
+  extrude([[2.32, .82], [2.36, 1.36], [1.35, 1.39], [.92, 1.42], [.90, 1.42], [-2.20, 1.42], [-2.40, 1.36], [-2.42, .82]], 1.94, suvPaint);
   extrude([[.90, 1.42], [.40, 2.04], [-2.04, 2.04], [-2.22, 1.42]], 1.78, suvPaint);
 
   // Stiklai
@@ -59,9 +59,9 @@ function _suvMat(hex, rough = .75, metal = 0) {
   bx(1.5, .06, .22, suvPaint, 0, 2.07, -2.12);
 
   // Priekis: grotelės, žibintai, buferis
-  bx(1.04, .34, .06, black, 0, 1.10, 2.35);
-  for (const y of [.99, 1.07, 1.15, 1.23]) bx(1.0, .035, .07, chrome, 0, y, 2.36);
-  add(new T.CylinderGeometry(.07, .07, .02, 8), chrome, 0, 1.10, 2.4, Math.PI / 2);
+  bx(1.04, .34, .06, black, 0, 1.045, 2.35);
+  for (const y of [.94, 1.02, 1.10, 1.18]) bx(1.0, .035, .07, chrome, 0, y, 2.36);
+  add(new T.CylinderGeometry(.07, .07, .02, 8), chrome, 0, 1.045, 2.4, Math.PI / 2);
   for (const s of [-1, 1]) {
     bx(.52, .25, .06, _suvMat(0x9a9fa4, .5, .3), s * .7, 1.14, 2.34);
     bx(.44, .19, .05, lamp, s * .7, 1.14, 2.375);
@@ -81,7 +81,7 @@ function _suvMat(hex, rough = .75, metal = 0) {
   // Šonai: apdaila, slenksčiai, ratų arkos, rankenos, veidrodžiai
   for (const s of [-1, 1]) {
     bx(.03, .16, 3.1, cladding, s * .975, .91, -.1);
-    bx(.2, .05, 2.4, black, s * 1.04, .70, -.15);
+    bx(.14, .055, 1.55, black, s * 1.035, .70, -.02);
     for (const z of [.82, .03, -.97]) bx(.012, .68, .02, black, s * .972, 1.06, z);
     for (const z of [.22, -.72]) bx(.03, .04, .18, chrome, s * .985, 1.33, z);
     bx(.2, .05, .05, black, s * .98, 1.5, .88);
