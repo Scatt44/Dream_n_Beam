@@ -1,6 +1,6 @@
-// BUILD CRUISER — automobilio modelių įkėlimas
-// Svarbu: seno landcruiser.glb įkėlimas išjungtas.
-// Jis buvo užkraunamas asinchroniškai ir po js/suv.js vykdymo
-// pridėdavo GLB ant low-poly modelio, todėl žaidime vėl matydavosi senas SUV.
-// Dabartinis visureigis kuriamas tik js/suv.js faile.
-console.info('[SUV] GLB įkėlimas išjungtas — naudojamas js/suv.js low-poly modelis.');
+// BUILD CRUISER — automobilių modelių parinkimas
+// Low-poly SUV kuriamas js/suv.js faile.
+// GLB SUV (assets/models/suv_v1.glb) sąmoningai nekraunamas.
+// Ankstesnis loadGLB(...) pridėdavo GLB į car po to, kai suv.js
+// jau būdavo sukūręs low-poly modelį, todėl matydavosi senasis visureigis.
+console.info('[SUV] Naudojamas procedūrinis low-poly modelis iš js/suv.js; suv_v1.glb išjungtas.');
