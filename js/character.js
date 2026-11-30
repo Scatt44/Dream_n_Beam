@@ -46,8 +46,11 @@ function _pMesh(parent, hex, geo, x, y, z, sx = 1, sy = 1, sz = 1) {
   const SKIN = 0xe0a67e, SHIRT = 0xdbe6f6, SHIRT2 = 0xa9c2e8, JEANS = 0x2f64b0, JEANS2 = 0x3a72c2, SHOE = 0x2b2b2b, CAP = 0x1f2a4a;
   // Liemuo ir diržas
   _pBox(ch, SHIRT, .40, .52, .24, 0, 1.15, 0, 1.38, .78);
-  _pMesh(ch, SHIRT, new T.SphereGeometry(.105, 8, 6), -.185, 1.365, 0, 1.18, .62, 1.08);
-  _pMesh(ch, SHIRT, new T.SphereGeometry(.105, 8, 6),  .185, 1.365, 0, 1.18, .62, 1.08);
+  // Švelniai suapvalinti trapecijos viršutiniai pečių kampai.
+  _pMesh(ch, SHIRT, new T.SphereGeometry(.105, 10, 8), -.205, 1.365, 0, 1.18, .72, 1.08);
+  _pMesh(ch, SHIRT, new T.SphereGeometry(.105, 10, 8),  .205, 1.365, 0, 1.18, .72, 1.08);
+  // Nedidelis suapvalinimas per visą viršutinę pečių liniją.
+  _pMesh(ch, SHIRT, new T.SphereGeometry(.105, 10, 8), 0, 1.385, 0, 1.72, .48, .98);
   _pBox(ch, SHIRT2, .30, .04, .25, 0, 1.40, 0, 1, 1);          // apykaklė
   _pBox(ch, 0x5a3d26, .37, .06, .25, 0, .90, 0);               // diržas
   _pBox(ch, 0xd9b44a, .06, .045, .035, 0, .90, .132);         // sagtis tik priekyje
@@ -72,6 +75,8 @@ function _pMesh(parent, hex, geo, x, y, z, sx = 1, sy = 1, sz = 1) {
   // Rankos: dvigubai storesnės, atskirtos į žastą ir dilbį su alkūnės pivotu.
   for (const [a, elbow] of [[aL, eL], [aR, eR]]) {
     _pBox(a, SHIRT, .22, .26, .20, 0, -.13, 0, 1, .90);
+    // Suapvalinta žasto viršutinė dalis ties petimi.
+    _pMesh(a, SHIRT, new T.SphereGeometry(.108, 10, 8), 0, -.018, 0, 1.02, .72, .94);
     _pMesh(a, SKIN, new T.SphereGeometry(.105, 8, 6), 0, -.255, 0, 1, .95, 1);
     _pBox(elbow, SKIN, .17, .25, .17, 0, -.125, 0, .92, .58);
     _pMesh(elbow, SKIN, new T.SphereGeometry(.085, 8, 6), 0, -.25, 0, 1, 1, 1);
