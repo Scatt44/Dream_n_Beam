@@ -36,12 +36,14 @@ function _suvMat(hex, rough = .75, metal = 0) {
         glass = _suvMat(0x1d2e40, .15, .4), lamp = _suvMat(0xf4efc8, .3), tail = _suvMat(0xd62828, .5),
         amber = _suvMat(0xff9a1a, .5), plate = _suvMat(0xeeeeee, .7);
 
+  tail.emissive = new T.Color(0x8f0000); tail.emissiveIntensity = 0; window.suvTailMaterial = tail;
+
   // Kėbulas: apatinė dalis (kapotas + šonai + galas) ir kabina
-  extrude([[2.32, .82], [2.36, 1.08], [1.35, 1.22], [.92, 1.30], [.90, 1.42], [-2.20, 1.42], [-2.40, 1.36], [-2.42, .82]], 1.94, suvPaint);
+  extrude([[2.32, .82], [2.36, 1.18], [1.35, 1.32], [.92, 1.42], [.90, 1.42], [-2.20, 1.42], [-2.40, 1.36], [-2.42, .82]], 1.94, suvPaint);
   extrude([[.90, 1.42], [.40, 2.04], [-2.04, 2.04], [-2.22, 1.42]], 1.78, suvPaint);
 
   // Stiklai
-  bx(1.64, .66, .02, glass, 0, 1.739, .661, .58, 0, 0);            // priekinis
+  bx(1.64, .84, .025, glass, 0, 1.73, .65, -.68, 0, 0);            // priekinis
   bx(1.60, .50, .02, glass, 0, 1.734, -2.143, .282, 0, 0);                              // galinis
   const sideGlass = [
     [[.78, 1.52], [.50, 1.94], [.05, 1.94], [.05, 1.52]],
@@ -56,12 +58,12 @@ function _suvMat(hex, rough = .75, metal = 0) {
   bx(1.5, .06, .22, suvPaint, 0, 2.07, -2.12);
 
   // Priekis: grotelės, žibintai, buferis
-  bx(1.04, .34, .06, black, 0, 1.0, 2.35);
-  for (const y of [.89, .97, 1.05, 1.13]) bx(1.0, .035, .07, chrome, 0, y, 2.36);
-  add(new T.CylinderGeometry(.07, .07, .02, 8), chrome, 0, 1.0, 2.4, Math.PI / 2);
+  bx(1.04, .34, .06, black, 0, 1.10, 2.35);
+  for (const y of [.99, 1.07, 1.15, 1.23]) bx(1.0, .035, .07, chrome, 0, y, 2.36);
+  add(new T.CylinderGeometry(.07, .07, .02, 8), chrome, 0, 1.10, 2.4, Math.PI / 2);
   for (const s of [-1, 1]) {
-    bx(.52, .25, .06, _suvMat(0x9a9fa4, .5, .3), s * .7, 1.04, 2.34);
-    bx(.44, .19, .05, lamp, s * .7, 1.04, 2.375);
+    bx(.52, .25, .06, _suvMat(0x9a9fa4, .5, .3), s * .7, 1.14, 2.34);
+    bx(.44, .19, .05, lamp, s * .7, 1.14, 2.375);
     bx(.14, .1, .05, amber, s * .88, .6, 2.52);
     bx(.18, .1, .05, lamp, s * .62, .58, 2.53);
   }
@@ -83,9 +85,17 @@ function _suvMat(hex, rough = .75, metal = 0) {
     for (const z of [.22, -.72]) bx(.03, .04, .18, chrome, s * .985, 1.33, z);
     bx(.2, .05, .05, black, s * .98, 1.5, .88);
     bx(.12, .2, .22, suvPaint, s * 1.08, 1.55, .88);
-    for (const z of [1.45, -1.45]) {
-      bx(.04, .40, 1.02, _suvMat(0x101012, .9), s * .975, .96, z);    // arkos tamsa
-      bx(.13, .06, 1.12, black, s * 1.0, 1.16, z);                     // arkos antakis (juodas apvadas)
+    for (const zc of [1.45, -1.45]) {
+      const outer = .69, inner = .56, cy = .55, pts = [];
+      for (let i = 0; i <= 12; i++) {
+        const a = Math.PI - i * Math.PI / 12;
+        pts.push([zc + Math.cos(a) * outer, cy + Math.sin(a) * outer]);
+      }
+      for (let i = 12; i >= 0; i--) {
+        const a = Math.PI - i * Math.PI / 12;
+        pts.push([zc + Math.cos(a) * inner, cy + Math.sin(a) * inner]);
+      }
+      extrude(pts, .07, black).position.x = s * 1.00;
     }
   }
   bx(1.7, .28, 3.6, _suvMat(0x1a1a1c, .9), 0, .66, -.1);               // važiuoklė
