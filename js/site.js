@@ -55,7 +55,7 @@ function siteBuild(w,d){
  }
 
  // 2) Poliai išilgai pamato perimetro.
- const nx=Math.max(3,Math.round(w/2.2)+1),nz=Math.max(3,Math.round(d/2.2)+1),px=hw-.25,pz=hd-.25,pts=[];
+ const nx=Math.max(3,Math.round(w/2.2)+1),nz=Math.max(3,Math.round(d/2.2)+1),px=hw,pz=hd,pts=[];
  for(let i=0;i<nx;i++)pts.push([-px+2*px*i/(nx-1),pz]);
  for(let j=1;j<nz;j++)pts.push([px,pz-2*pz*j/(nz-1)]);
  for(let i=nx-2;i>=0;i--)pts.push([-px+2*px*i/(nx-1),-pz]);
@@ -85,12 +85,25 @@ function siteBuild(w,d){
   O.lines.push({a,b,nxo,nzo,sa,sb,str});
  }
 
- // 3) Pamatas: klojinys, betono plokštė ir betono maišyklė.
- const sw=w+.4,sd=d+.4;
+ // 3) Juostinis pamatas tik palei sienas: klojinys iš išorės ir vidaus, betonas pilamas juosta po juostos.
+ const Fw=.5,FH=FOUND_H,bt=.05;
  O.form=new T.Group();O.form.visible=false;g.add(O.form);
- _sBox(O.form,sw+.28,.38,.07,0xb5844a,0,0,sd/2+.1);_sBox(O.form,sw+.28,.38,.07,0xb5844a,0,0,-sd/2-.1);
- _sBox(O.form,.07,.38,sd+.28,0xb5844a,sw/2+.1,0,0);_sBox(O.form,.07,.38,sd+.28,0xb5844a,-sw/2-.1,0,0);
- O.slab=_sBox(g,sw,.28,sd,0x6a6964,0,0,0);O.slab.visible=false;
+ for(const off of[Fw/2+bt/2+.01,-(Fw/2+bt/2+.01)]){
+  const X=hw+off,Z=hd+off,lx=2*Math.abs(X)+bt,lz=2*Math.abs(Z)+bt,fh=FH+.1;
+  _sBox(O.form,lx,fh,bt,0xb5844a,0,0,Z);_sBox(O.form,lx,fh,bt,0xb5844a,0,0,-Z);
+  _sBox(O.form,bt,fh,lz,0xb5844a,X,0,0);_sBox(O.form,bt,fh,lz,0xb5844a,-X,0,0);
+ }
+ // Skersiniai ryšiai tarp vidinio ir išorinio klojinio.
+ for(const[x,z,ry]of[[-hw*.5,hd,0],[hw*.5,hd,0],[-hw*.5,-hd,0],[hw*.5,-hd,0],[hw,-hd*.4,1],[hw,hd*.4,1],[-hw,-hd*.4,1],[-hw,hd*.4,1]]){
+  const m=_sBox(O.form,.05,.05,Fw+.2,0x9a6e3a,x,FH+.02,z);if(!ry)m.rotation.y=0;else m.rotation.y=Math.PI/2;
+ }
+ O.fmat=houseMat(0x6a6964,1);O.fl=[];
+ const sdefs=[[-(hw+Fw/2),hd,0,w+Fw,0,1],[hw,hd-Fw/2,Math.PI/2,d-Fw,1,0],[hw+Fw/2,-hd,Math.PI,w+Fw,0,-1],[-hw,-hd+Fw/2,-Math.PI/2,d-Fw,-1,0]];
+ for(const[sx,sz,rot,L,nxo,nzo]of sdefs){
+  const gg=new T.BoxGeometry(L,FH+.1,Fw);gg.translate(L/2,(FH-.1)/2+.05,0);
+  const m=new T.Mesh(gg,O.fmat);m.position.set(sx,0,sz);m.rotation.y=rot;m.castShadow=m.receiveShadow=true;m.visible=false;g.add(m);
+  O.fl.push({m,sx,sz,L,dx:Math.cos(rot),dz:-Math.sin(rot),nxo,nzo});
+ }
  O.mixer=new T.Group();O.mixer.position.set(hw+2.4,0,hd-1.2);O.mixer.visible=false;g.add(O.mixer);
  for(const[lx,lz]of[[-.4,-.28],[.4,-.28],[-.4,.28],[.4,.28]])_sBox(O.mixer,.1,.65,.1,0x4a4d50,lx,0,lz);
  _sBox(O.mixer,1.0,.1,.7,0x3a3d40,0,.65,0);
@@ -142,10 +155,10 @@ function siteProg(k,p){
    o.conc.material.color.copy(lin(0x5c5b56)).lerp(lin(0xa9a79f),c);
   });
  }else if(k===2){
-  const fa=_sEase(_sClamp(p/.2,0,1)),sa=_sClamp((p-.15)/.85,0,1);
+  const fa=_sEase(_sClamp(p/.12,0,1)),sa=_sClamp((p-.12)/.88,0,1);
   O.form.visible=p>0&&p<1;O.form.scale.set(1,Math.max(fa,.001),1);
-  O.slab.visible=sa>0;O.slab.scale.y=Math.max(.04,_sEase(sa));
-  O.slab.material.color.copy(lin(0x6a6964)).lerp(lin(0xa8a69c),_sClamp((p-.7)/.3,0,1));
+  O.fl.forEach((f,i)=>{const t=_sClamp(sa*4-i,0,1);f.m.visible=t>0;f.m.scale.x=Math.max(.001,t);});
+  O.fmat.color.copy(lin(0x6a6964)).lerp(lin(0xa8a69c),_sClamp((p-.7)/.3,0,1));
   O.mixer.visible=p>0&&p<1;O.drum.rotation.y=p*70;
  }
 }
@@ -170,8 +183,9 @@ function siteWork(k,p){
   return{x:hx+o.x+o.ox*1.15,z:hz+o.z+o.oz*1.15,fx:hx+o.x,fz:hz+o.z,tol:.4,...ph};
  }
  if(O&&k===2){
-  const lx=Math.sin(p*Math.PI*6)*O.hw*.75;
-  return{x:hx+lx,z:hz+O.hd+1.6,fx:hx+lx,fz:hz,tol:1,tool:'shovel',a0:-.9,a1:.4,sp:6};
+  const sa=_sClamp((p-.12)/.88,0,1),i=Math.min(3,Math.floor(sa*4)),t=sa*4-i,f=O.fl[i];
+  const lx=f.sx+f.dx*f.L*t,lz=f.sz+f.dz*f.L*t;
+  return{x:hx+lx+f.nxo*1.6,z:hz+lz+f.nzo*1.6,fx:hx+lx,fz:hz+lz,tol:1,tool:'shovel',a0:-.9,a1:.4,sp:6};
  }
  return{x:hx,z:hz+5.2,fx:hx,fz:hz,tol:.65,tool:null,a0:-1.6,a1:.7,sp:12};
 }

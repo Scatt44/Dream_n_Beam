@@ -52,14 +52,14 @@ function houseWindowDims(ch,y){
  const k=houseCfg.window, wide=k==='small'?.85:k==='panoramic'?2.45:1.45;
  const hN=k==='small'?.95:k==='panoramic'?1.55:1.3;
  const rows=Math.max(3,Math.round(hN/ch));
- const sill=Math.max(2,Math.round((1.85-hN/2-y)/ch));
+ const sill=Math.max(2,Math.round((1.6-hN/2)/ch));
  return {wide,rows,sill,high:rows*ch,yc:y+(sill+rows/2)*ch};
 }
 function houseDoor(){
  const g=houseParts.doors;
  const col=houseCfg.doorColor;
  const doorW=houseCfg.door==='double'?1.72:(houseCfg.door==='glass'?.98:1.05);
- const doorH=2.12, bottom=.25;
+ const doorH=2.12, bottom=FOUND_H;
  const d=houseCfg.shape==='L'?9:7;
  const frontZ=d/2;
  const jamb=.12, frame='#eee5d8';
@@ -95,9 +95,11 @@ function houseDoor(){
  houseBox(g,jamb,doorH+.10,.16,frame, outer,bottom-.015,frameZ);
  houseBox(g,doorW+2*jamb,.12,.16,frame,0,bottom+doorH+.035,frameZ);
 
- // Slenkstis ir laiptelis centruojami su varčia, ne su staktos išore.
- houseBox(g,doorW+.20,.07,.22,'#d7d0c4',0,.16,wallFront+.12);
- houseBox(g,Math.max(1.35,doorW+.42),.13,.58,'#a99b82',0,.015,wallFront+.42);
+ // Slenkstis ir du betoniniai laipteliai nuo žemės iki pamato viršaus.
+ const sw2=Math.max(1.35,doorW+.42);
+ houseBox(g,doorW+.20,.07,.22,'#d7d0c4',0,FOUND_H-.07,wallFront+.12);
+ houseBox(g,sw2,FOUND_H*.75,.5,'#a99b82',0,0,wallFront+.125+.25);
+ houseBox(g,sw2,FOUND_H*.375,.5,'#a99b82',0,0,wallFront+.125+.75);
 
  g.visible=false;
  g.userData.s=g.scale.clone();
@@ -106,6 +108,7 @@ function houseDoor(){
 
 // ===== Plytų sienos (low-poly) =====
 // Kiekviena siena – du InstancedMesh: plytos ir skiedinys tarp jų. Plytos dedamos po vieną, eilė po eilės.
+const FOUND_H=.8;   // juostinio pamato aukštis – sienos prasideda nuo jo viršaus
 const BRICK={rows:12,pitch:.62,gap:.03,thick:.25,mortar:.17,anim:8};
 let HW=null;
 const _hm=new T.Matrix4(),_hq=new T.Quaternion(),_hp=new T.Vector3(),_hs=new T.Vector3(),_hz=new T.Vector3(0,0,1);
@@ -255,7 +258,7 @@ function houseWallWork(p){
 function houseBuild(){
  Object.values(houseParts).forEach(houseClear);P.forEach(a=>a.length=0);
  const w=houseCfg.shape==='wide'?11:houseCfg.shape==='compact'?7:9;
- const d=houseCfg.shape==='L'?9:7, wallH=3.05, y=.25;
+ const d=houseCfg.shape==='L'?9:7, wallH=3.05, y=FOUND_H;
  houseDim.w=w;houseDim.d=d;
  if(typeof siteBuild==='function')siteBuild(w,d);
  const wall=houseCfg.wallColor, trim='#e8dfd0';
