@@ -17,3 +17,8 @@ V20c – LOW-POLY GAMTA (2 žingsnis)
 1. Pušys, ąžuolai, beržai, žolė, gėlės, uogų krūmai, akmenys, grybai ir kelmai dabar kuriami kode iš paprastų formų (kūgiai, briaunuoti rutuliai), be GLB failų.
 2. Išdėstymas, vėjo siūbavimas, susidūrimai ir buldozerio nuvalymas veikia kaip anksčiau.
 3. Gamtos GLB failai nebetalpinami (mažesnis atsisiuntimas). Service Worker cache v27.
+
+V20d – LOW-POLY VEIKĖJAS + BETONAVIMO VIRPĖJIMAS
+1. Veikėjas kuriamas kode (js/character.js) iš paprastų formų: marškiniai, džinsai, batai, atvirkštinė kepurė, veidas, laikrodis. Animacijos pivotai nepakeisti (ėjimas, rankos, įrankiai veikia kaip anksčiau). GLB failas nebenaudojamas.
+2. Betonavimo virpėjimas ištaisytas: statytojas nebeperšoka tarp "ėjimo" ir "darbo" būsenų (histerezė), dirbdamas švelniai seka taikinį.
+3. Service Worker cache v28.
