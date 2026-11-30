@@ -26,10 +26,8 @@ function houseClear(g){
   });
  }
 }
-function houseWindow(parent,x,y,z,side){
- const g=new T.Group();g.position.set(x,y,z);parent.add(g);
- const wide=houseCfg.window==='small'?.85:houseCfg.window==='panoramic'?2.45:1.45;
- const high=houseCfg.window==='small'?.95:houseCfg.window==='panoramic'?1.55:1.3;
+function houseWindow(parent,x,yc,z,rotY,wide,high){
+ const g=new T.Group();g.position.set(x,yc,z);g.rotation.y=rotY||0;parent.add(g);
  const frame=.10, depth=.16;
  const fc='#f0e8dc';
  // Stiklas ir visi rėmai centruojami lango grupės atžvilgiu.
@@ -44,11 +42,18 @@ function houseWindow(parent,x,y,z,side){
   houseBox(g,wide-2*frame,.055,.06,fc,-wide/2+frame,high/2-.5*high, -.025);
  }
  houseBox(g,wide+.14,.07,.34,fc,0,-high/2-.07,.04);       // išorinė palangė
- if(side)g.rotation.y=Math.PI/2;
  g.userData.s=g.scale.clone();
  g.visible=false;
  P[4].push(g);
  return g;
+}
+// Lango matmenys priderinami prie plytų eilių, kad anga sutaptų su mūro siūlėmis.
+function houseWindowDims(ch,y){
+ const k=houseCfg.window, wide=k==='small'?.85:k==='panoramic'?2.45:1.45;
+ const hN=k==='small'?.95:k==='panoramic'?1.55:1.3;
+ const rows=Math.max(3,Math.round(hN/ch));
+ const sill=Math.max(2,Math.round((1.85-hN/2-y)/ch));
+ return {wide,rows,sill,high:rows*ch,yc:y+(sill+rows/2)*ch};
 }
 function houseDoor(){
  const g=houseParts.doors;
@@ -96,7 +101,156 @@ function houseDoor(){
 
  g.visible=false;
  g.userData.s=g.scale.clone();
- P[3].push(g);
+ P[4].push(g);   // durys statomos kartu su langais, todėl sienų etape lieka tuščia anga
+}
+
+// ===== Plytų sienos (low-poly) =====
+// Kiekviena siena – du InstancedMesh: plytos ir skiedinys tarp jų. Plytos dedamos po vieną, eilė po eilės.
+const BRICK={rows:12,pitch:.62,gap:.03,thick:.25,mortar:.17,anim:8};
+let HW=null;
+const _hm=new T.Matrix4(),_hq=new T.Quaternion(),_hp=new T.Vector3(),_hs=new T.Vector3(),_hz=new T.Vector3(0,0,1);
+// Nupjauto kampo plytos forma: išorinis ir vidinis paviršiai turi nuožulnias briaunas, matosi kiekvienos plytos kontūras.
+function brickGeometry(){
+ const cz=.14,ix=.045,iy=.11;
+ const rings=[[-.5,.5-ix,.5-iy],[-.5+cz,.5,.5],[.5-cz,.5,.5],[.5,.5-ix,.5-iy]];
+ const V=[];
+ for(const [z,hx,hy] of rings)V.push([-hx,-hy,z],[hx,-hy,z],[hx,hy,z],[-hx,hy,z]);
+ const tris=[];
+ for(let r=0;r<3;r++)for(let k=0;k<4;k++){
+  const a=r*4+k,b=r*4+(k+1)%4,c=(r+1)*4+(k+1)%4,d=(r+1)*4+k;
+  tris.push([a,b,c],[a,c,d]);
+ }
+ tris.push([0,1,2],[0,2,3],[12,13,14],[12,14,15]);
+ const pos=[];
+ for(let [a,b,c] of tris){
+  const A=V[a],B=V[b],C=V[c];
+  const e1=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],e2=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];
+  const n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
+  const cen=[(A[0]+B[0]+C[0])/3,(A[1]+B[1]+C[1])/3,(A[2]+B[2]+C[2])/3];
+  if(n[0]*cen[0]+n[1]*cen[1]+n[2]*cen[2]<0){const t=b;b=c;c=t;}
+  for(const i of [a,b,c])pos.push(...V[i]);
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ g.computeVertexNormals();
+ return g;
+}
+// Vienos sienos plytų išdėstymas: mūro rišimas (kas antra eilė pastumta per pusę plytos), angos išpjaunamos.
+function wallLayout(df,R){
+ const segs=[],len=df.len,L2=len/2,n=Math.max(2,Math.round(len/BRICK.pitch)),pw=len/n;
+ for(let r=0;r<df.rows;r++){
+  const lim=df.limit?df.limit(r):L2;
+  if(lim<.2)break;
+  const edges=[];
+  if(r%2===0){for(let k=0;k<=n;k++)edges.push(k*pw);}
+  else{edges.push(0);for(let k=0;k<n;k++)edges.push((k+.5)*pw);edges.push(len);}
+  const row=[];
+  for(let i=0;i<edges.length-1;i++){
+   let parts=[[Math.max(edges[i]-L2,-lim),Math.min(edges[i+1]-L2,lim)]];
+   for(const o of df.ops){
+    if(r<o.r0||r>=o.r1)continue;
+    parts=parts.flatMap(([x0,x1])=>{
+     const out=[];
+     if(o.u0>x0)out.push([x0,Math.min(x1,o.u0)]);
+     if(o.u1<x1)out.push([Math.max(x0,o.u1),x1]);
+     return out;
+    });
+   }
+   for(const [x0,x1] of parts)if(x1-x0>=.05)row.push({u0:x0,u1:x1,r});
+  }
+  row.sort((a,b)=>a.u0-b.u0);
+  if(r%2===1)row.reverse();          // mūrininkas eina pirmyn–atgal
+  segs.push(...row);
+ }
+ return segs;
+}
+function wallPlace(wl,i,f){
+ const s=wl.segs[i],off=(1-f)*(1-f);
+ _hq.setFromAxisAngle(_hz,off*.45);
+ _hp.set(s.m,s.y+off*1.0,off*.6);
+ _hs.set(Math.max(.02,s.l-BRICK.gap),HW.ch-BRICK.gap,BRICK.thick);
+ wl.bm.setMatrixAt(i,_hm.compose(_hp,_hq,_hs));
+}
+function houseWalls(w,d,wallH,y){
+ const R=BRICK.rows,ch=wallH/R,A=BRICK.anim;
+ const wd=houseWindowDims(ch,y);
+ const dk=houseCfg.door,doorW=dk==='double'?1.72:(dk==='glass'?.98:1.05),doorRows=Math.round(2.29/ch);
+ const dOp=(doorW+.2)/2;
+ const win=u=>({u0:u-wd.wide/2,u1:u+wd.wide/2,r0:wd.sill,r1:wd.sill+wd.rows,win:true,u});
+ const gable=houseCfg.roof==='gable',halfD=d/2+.32,slope=1.8/halfD;
+ const gRows=R+Math.ceil(1.8/ch)+1;
+ const gLim=(len)=>r=>r<R?len/2:Math.min(len/2,halfD-((r+1-R)*ch+.16)/slope-.03);
+ const sideLen=d-.25;
+ // Namo pusės: priekis (durys + 2 langai), dešinė ir kairė (po langą), galas (2 langai).
+ const defs=[
+  {cx:0,cz:d/2,rot:0,len:w+.25,rows:R,ops:[win(-w*.3),win(w*.3),{u0:-dOp,u1:dOp,r0:0,r1:doorRows}]},
+  {cx:w/2,cz:0,rot:Math.PI/2,len:sideLen,rows:gable?gRows:R,limit:gable?gLim(sideLen):null,ops:[win(0)]},
+  {cx:0,cz:-d/2,rot:Math.PI,len:w+.25,rows:R,ops:[win(-w*.3),win(w*.3)]},
+  {cx:-w/2,cz:0,rot:-Math.PI/2,len:sideLen,rows:gable?gRows:R,limit:gable?gLim(sideLen):null,ops:[win(0)]}
+ ];
+ const bg=brickGeometry(),mg=new T.BoxGeometry(1,1,1);
+ const bmat=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:0});
+ const mmat=houseMat('#cfc6b3',1);
+ let seed=4242;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+ const base=new T.Color(houseCfg.wallColor),col=new T.Color();
+ HW={walls:[],total:0,A,ch,y,R};
+ for(const df of defs){
+  const segs=wallLayout(df,R),n=segs.length;
+  const bm=new T.InstancedMesh(bg,bmat,Math.max(1,n)),mm=new T.InstancedMesh(mg,mmat,Math.max(1,n));
+  for(const m of [bm,mm]){
+   m.position.set(df.cx,y,df.cz);m.rotation.y=df.rot;
+   m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
+   houseParts.walls.add(m);
+  }
+  const wl={bm,mm,segs,start:HW.total,len:df.len,cx:df.cx,cz:df.cz,rot:df.rot};
+  HW.walls.push(wl);HW.total+=n;
+  segs.forEach((s,i)=>{
+   s.m=(s.u0+s.u1)/2;s.l=s.u1-s.u0;s.y=(s.r+.5)*ch;
+   _hq.identity();
+   mm.setMatrixAt(i,_hm.compose(_hp.set(s.m,s.y,0),_hq,_hs.set(s.l,ch,BRICK.mortar)));
+   col.copy(base).offsetHSL((rnd()-.5)*.02,(rnd()-.5)*.08,(rnd()-.5)*.10);
+   bm.setColorAt(i,col.clone().convertSRGBToLinear());
+   wallPlace(wl,i,1);
+  });
+  bm.count=0;mm.count=0;
+  // Langai (statomi vėlesniame etape) – į tas pačias angas.
+  const tx=Math.cos(df.rot),tz=-Math.sin(df.rot);
+  for(const o of df.ops)if(o.win)houseWindow(houseParts.windows,df.cx+tx*o.u,wd.yc,df.cz+tz*o.u,df.rot,wd.wide,wd.high);
+ }
+}
+// Progresas 0..1: plytos atsiranda po vieną (krenta iš viršaus), skiedinys užpildo siūles.
+function wallProg(p){
+ const O=HW;if(!O)return;
+ const n=cl(p,0,1)*(O.total+O.A);
+ for(const wl of O.walls){
+  const loc=n-wl.start,len=wl.segs.length;
+  const cnt=cl(Math.ceil(loc-1e-9),0,len);
+  wl.bm.count=cnt;
+  wl.mm.count=cl(Math.floor(loc-O.A*.6),0,len);
+  for(let i=Math.max(0,cnt-O.A-3);i<cnt;i++)wallPlace(wl,i,cl((loc-i)/O.A,0,1));
+  wl.bm.instanceMatrix.needsUpdate=true;
+ }
+}
+// Kur stovi statytojas ir į kurią plytą žiūri (naudoja site.js -> siteWork).
+function houseWallWork(p){
+ const O=HW;if(!O||!O.total)return null;
+ const n=cl(p,0,1)*(O.total+O.A),idx=cl(Math.floor(n),0,O.total-1);
+ let wl=O.walls[0];
+ for(const q of O.walls)if(idx>=q.start&&idx<q.start+q.segs.length)wl=q;
+ const li=idx-wl.start,s=wl.segs[li],hx=H.position.x,hz=H.position.z;
+ const tx=Math.cos(wl.rot),tz=-Math.sin(wl.rot),nx=Math.sin(wl.rot),nz=Math.cos(wl.rot);
+ const hw=wl.cx*nx+wl.cz*nz;                       // atstumas nuo namo centro iki sienos
+ const slide=Math.sin(li/Math.max(1,wl.segs.length)*Math.PI*3)*wl.len*.18;
+ const sx=wl.cx+nx*2.1+tx*slide,sz=wl.cz+nz*2.1+tz*slide;
+ const bx=ch.position.x-hx,bz=ch.position.z-hz;
+ const out=bx*nx+bz*nz;
+ // Jei statytojas kitoje namo pusėje – pirmiausia apeina namo kampą, o ne eina per sieną.
+ if(out<hw+.9&&Math.hypot(bx-sx,bz-sz)>2.4){
+  const sg=(bx*tx+bz*tz)>=0?1:-1,e=wl.len/2+2.4;
+  return{x:hx+nx*(hw+2.3)+tx*sg*e,z:hz+nz*(hw+2.3)+tz*sg*e,fx:hx+wl.cx,fz:hz+wl.cz,tol:.5,tool:'trowel',a0:-.4,a1:.1,sp:6,walk:true};
+ }
+ return{x:hx+sx,z:hz+sz,fx:hx+wl.cx+tx*s.m,fz:hz+wl.cz+tz*s.m,tol:1,tool:'trowel',
+  a0:-1.0-.5*(s.r/O.R),a1:.35,sp:11,walk:false};
 }
 function houseBuild(){
  Object.values(houseParts).forEach(houseClear);P.forEach(a=>a.length=0);
@@ -106,49 +260,7 @@ function houseBuild(){
  if(typeof siteBuild==='function')siteBuild(w,d);
  const wall=houseCfg.wallColor, trim='#e8dfd0';
  const add=(k,parent,o)=>{o.userData.s=o.scale.clone();o.visible=false;P[k].push(o);return o};
- // foundation / floor sections
- // four walls as framed, segmented geometry leaves openings for door and windows
- const frontZ=d/2, backZ=-d/2;
- function wallSegment(parent,ww,hh,dd,x,yy,z){
-  const o=houseBox(parent,ww,hh,dd,wall,x,yy,z);add(3,parent,o);return o;
- }
- // Priekinis fasadas sudaromas iš atskirų sienos segmentų.
- // Durų anga lieka atvira nuo grindų iki sąramos; langų angos – nuo palangės iki viršaus.
- const doorOpening=houseCfg.door==='double'?2.02:(houseCfg.door==='glass'?1.28:1.35);
- const doorTop=y+2.12+.25;
- const windowBottom=1.85-(houseCfg.window==='small'?.95:houseCfg.window==='panoramic'?1.55:1.3)/2;
- const windowTop=1.85+(houseCfg.window==='small'?.95:houseCfg.window==='panoramic'?1.55:1.3)/2;
- const leftWin=-w*.30, rightWin=w*.30;
- const winW=houseCfg.window==='small'?.85:houseCfg.window==='panoramic'?2.45:1.45;
- function rowSegments(xOpenings,bottom,top){
-  const height=top-bottom;
-  if(height<=.001)return;
-  let cursor=-w/2;
-  for(const [cx,ow] of xOpenings){
-   const left=cx-ow/2,right=cx+ow/2;
-   if(left>cursor+.001)wallSegment(houseParts.walls,left-cursor,height,.25,(left+cursor)/2,bottom,frontZ);
-   cursor=Math.max(cursor,right);
-  }
-  if(cursor<w/2-.001)wallSegment(houseParts.walls,w/2-cursor,height,.25,(cursor+w/2)/2,bottom,frontZ);
- }
- // Apačia: paliekama durų anga, bet siena lieka po langais.
- rowSegments([[0,doorOpening]],y,windowBottom);
- // Langų ir durų zona: visos trys angos atskirtos nuo sienos.
- rowSegments([[leftWin,winW],[0,doorOpening],[rightWin,winW]],windowBottom,windowTop);
- // Viršutinė vientisa fasado juosta uždaro sieną iki karnizo.
- wallSegment(houseParts.walls,w,wallH-(windowTop-y),.25,0,windowTop,frontZ);
- // side/rear walls
- for(const [x,z,ww,dd] of [[0,backZ,w,.25],[-w/2,0,.25,d],[w/2,0,.25,d]]){
-  wallSegment(houseParts.walls,ww,wallH,dd,x,y,z);
- }
- // Corner posts, lintels and wall trim
- for(const x of [-w/2+.12,w/2-.12])for(const z of [-d/2+.12,d/2-.12]){
-  const post=houseBox(houseParts.walls,.22,wallH+.12,.22,trim,x,y-.02,z);add(3,houseParts.walls,post);
- }
- // Langai įstatomi į priekinės sienos angas (statybų etapas „Langai“).
- for(const wx of [leftWin,rightWin]){
-  const wg=houseWindow(houseParts.windows,wx,(windowBottom+windowTop)/2,frontZ,false);
- }
+ houseWalls(w,d,wallH,y);
  houseDoor();
  // Stogas kuriamas kaip dvi vientisos keturkampės plokštumos su storiu.
  // Visų viršūnių koordinatės aprašomos tiesiogiai namo vietinėje sistemoje,
@@ -201,33 +313,7 @@ function houseBuild(){
   ]);
   // Kraigo dangtelis uždengia siūlę per visą namo ilgį.
   houseBox(roof,w+.86,.13,.22,rc,0,ridgeY-.06,0);
-  // Šoninių sienų frontonai užpildo tarpus tarp sienų viršaus ir stogo.
-  // Trikampiai dedami tik ant kairiojo ir dešiniojo namo šonų,
-  // todėl priekyje ir gale neatsiranda kyšančių trikampių.
-  function addSideGable(x){
-   const xa=x-.126, xb=x+.126;
-   const A=[xa,eaveY,-halfD], B=[xa,eaveY,halfD], C=[xa,ridgeY,0];
-   const D=[xb,eaveY,-halfD], E=[xb,eaveY,halfD], F=[xb,ridgeY,0];
-   const verts=[];
-   const tri=(a,b,c)=>verts.push(...a,...b,...c);
-   // Išoriniai ir vidiniai trikampio paviršiai.
-   tri(A,B,C); tri(D,F,E);
-   // Trikampio storio šonai.
-   tri(A,D,E); tri(A,E,B);
-   tri(B,E,F); tri(B,F,C);
-   tri(C,F,D); tri(C,D,A);
-   const geo=new T.BufferGeometry();
-   geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
-   geo.computeVertexNormals();
-   const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({
-    color:lin(wall),roughness:.86,side:T.DoubleSide
-   }));
-   mesh.castShadow=true;mesh.receiveShadow=true;
-   houseParts.walls.add(mesh);
-   mesh.userData.s=mesh.scale.clone();mesh.visible=false;P[3].push(mesh);
-  }
-  addSideGable(-w/2);
-  addSideGable(w/2);
+  // Frontonai (trikampiai šoniniuose galuose) mūrijami plytomis – žr. houseWalls().
 
  }
  // Kaminas sąmoningai nebekuriamas automatiškai: jo fiksuota vieta
@@ -257,6 +343,7 @@ function houseBuild(){
 }
 function prog(k,p){
  if(k<3){if(typeof siteProg==='function')siteProg(k,p);return;}
+ if(k===3)wallProg(p);
  const a=P[k],n=a.length;
  a.forEach((o,i)=>{const l=cl(p*n-i,0,1);o.visible=l>0;o.scale.set(o.userData.s.x,o.userData.s.y*l,o.userData.s.z)});
 }

@@ -15,7 +15,8 @@ const clk=new T.Clock();
     const dx=wk.x-ch.position.x,dz=wk.z-ch.position.z,d=Math.hypot(dx,dz);
     siteTool(wk.tool);
     // Histerezė: kai statytojas jau dirba, jis neperšoka tarp "ėjimo" ir "darbo" būsenų (be virpėjimo).
-    if(!bld.w&&d<=wk.tol)bld.w=true;
+    if(wk.walk)bld.w=false;            // eina aplink namą – darbas laikinai sustoja
+    else if(!bld.w&&d<=wk.tol)bld.w=true;
     else if(bld.w&&d>wk.tol*1.8+.3)bld.w=false;
     let step=0;
     if(!bld.w){

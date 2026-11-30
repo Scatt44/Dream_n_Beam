@@ -131,6 +131,7 @@ function siteProg(k,p){
 // Kur statytojas stovi / ką daro, kai stato etapą k su progresu p.
 function siteWork(k,p){
  const O=SITE,hx=H.position.x,hz=H.position.z;
+ if(k===3&&typeof houseWallWork==='function'){const r=houseWallWork(p);if(r)return r;}
  if(O&&k===0){
   const t=Math.min(O.rn-.0001,p*O.rn),i=Math.floor(t),f=t-i,rev=i%2===1;
   const lx=rev?O.pw/2-f*O.pw:-O.pw/2+f*O.pw,lz=-O.pd/2+O.rd*(i+.5);
@@ -167,6 +168,12 @@ _sTool('auger',.7,g=>{
  _sMesh(g,new T.BoxGeometry(.5,.03,.03),_wood,0,.4,0);
  _sMesh(g,new T.CylinderGeometry(.07,.07,.5,8),_steel,0,-1.0,0);
  _sMesh(g,new T.ConeGeometry(.07,.16,8),_steel,0,-1.33,0).rotation.x=Math.PI;
+});
+_sTool('trowel',.5,g=>{
+ _sMesh(g,new T.CylinderGeometry(.03,.03,.16,6),_wood,0,-.1,0);
+ _sMesh(g,new T.BoxGeometry(.02,.1,.02),_steel,0,-.22,0);
+ _sMesh(g,new T.BoxGeometry(.16,.015,.2),_steel,0,-.3,.1);
+ _sMesh(g,new T.ConeGeometry(.08,.12,3),_steel,0,-.3,.26).rotation.x=Math.PI/2;
 });
 function siteTool(name){
  name=name||null;if(name===_sCur)return;_sCur=name;
