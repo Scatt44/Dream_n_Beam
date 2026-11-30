@@ -14,18 +14,23 @@ const clk=new T.Clock();
     const k=bld.k,wk=siteWork(k,bld.p);
     const dx=wk.x-ch.position.x,dz=wk.z-ch.position.z,d=Math.hypot(dx,dz);
     siteTool(wk.tool);
-    if(d>wk.tol){
-      ch.position.x+=dx/d*6*dt;
-      ch.position.z+=dz/d*6*dt;
+    // Histerezė: kai statytojas jau dirba, jis neperšoka tarp "ėjimo" ir "darbo" būsenų (be virpėjimo).
+    if(!bld.w&&d<=wk.tol)bld.w=true;
+    else if(bld.w&&d>wk.tol*1.8+.3)bld.w=false;
+    let step=0;
+    if(!bld.w){
+      step=Math.min(d,6*dt);
       ch.rotation.y=Math.atan2(dx,dz);
-      moving=true;sp=1;
     } else {
+      step=Math.min(d,4*dt);           // dirbdamas švelniai seka taikinį
       ch.rotation.y=Math.atan2(wk.fx-ch.position.x,wk.fz-ch.position.z);
       bld.p=Math.min(1,bld.p+dt/S[k].dur);
       prog(k,bld.p);
       aR.rotation.x=wk.a0+Math.sin(tmr*wk.sp)*wk.a1;
       $('pb').style.width=bld.p*100+'%';
     }
+    if(d>.001&&step>0){ch.position.x+=dx/d*step;ch.position.z+=dz/d*step}
+    if(step/dt>1.5){moving=true;sp=1}
     if(bld.p>=1){
       done[k]=true;
       toast(k==5?'Namas baigtas! Dabar pastatyk tvorą ir taką.':'✅ '+S[k].n+' baigta!');
