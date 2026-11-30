@@ -82,8 +82,8 @@ const clk=new T.Clock();
     aL.rotation.x=-gait*armSwing;
     if(!bld)aR.rotation.x=gait*armSwing;else aR.rotation.x=-.5;
     // Lengvas priešingas alkūnių sulenkimas suteikia rankoms natūralų mostą.
-    eL.rotation.x=.12+Math.max(0, gait)*.42;
-    eR.rotation.x=.12+Math.max(0, -gait)*.42;
+    eL.rotation.x=-.12-Math.max(0, gait)*.42;
+    eR.rotation.x=-.12-Math.max(0, -gait)*.42;
   } else if(!inDozer) {
     lL.rotation.x*=.8;lR.rotation.x*=.8;
     aL.rotation.x*=.8;

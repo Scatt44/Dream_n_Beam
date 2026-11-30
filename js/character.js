@@ -45,10 +45,14 @@ function _pMesh(parent, hex, geo, x, y, z, sx = 1, sy = 1, sz = 1) {
 (function _pBuild() {
   const SKIN = 0xe0a67e, SHIRT = 0xdbe6f6, SHIRT2 = 0xa9c2e8, JEANS = 0x2f64b0, JEANS2 = 0x3a72c2, SHOE = 0x2b2b2b, CAP = 0x1f2a4a;
   // Liemuo ir diržas
-  _pBox(ch, SHIRT, .40, .52, .24, 0, 1.15, 0, 1.12, .92);
+  _pBox(ch, SHIRT, .40, .52, .24, 0, 1.15, 0, 1.38, .78);
   _pBox(ch, SHIRT2, .30, .04, .25, 0, 1.40, 0, 1, 1);          // apykaklė
   _pBox(ch, 0x5a3d26, .37, .06, .25, 0, .90, 0);               // diržas
   _pBox(ch, 0xd9b44a, .06, .045, .26, 0, .90, 0);              // sagtis
+  // Nedidelis nejudantis dubuo / užpakalio kontūras po diržu, kad kojos
+  // vizualiai prasidėtų nuo klubų, o ne tiesiai iš diržo.
+  _pBox(ch, JEANS, .37, .19, .245, 0, .785, -.005, 1.02, .94);
+  _pMesh(ch, JEANS2, new T.SphereGeometry(.16, 8, 6), 0, .765, -.075, 1.12, .58, .72);
   // Kaklas ir galva
   _pBox(ch, SKIN, .09, .10, .09, 0, 1.46, 0);
   _pMesh(ch, SKIN, new T.IcosahedronGeometry(.135, 1), 0, 1.60, 0, .95, 1.08, 1.0);
@@ -56,6 +60,13 @@ function _pMesh(parent, hex, geo, x, y, z, sx = 1, sy = 1, sz = 1) {
   _pBox(ch, 0x222222, .028, .032, .02, -.05, 1.625, .125);      // akys
   _pBox(ch, 0x222222, .028, .032, .02, .05, 1.625, .125);
   _pBox(ch, 0x8a4a3a, .06, .015, .02, 0, 1.55, .122);           // burna
+  // Ausys abiejose galvos pusėse.
+  _pMesh(ch, SKIN, new T.SphereGeometry(.045, 8, 6), -.128, 1.595, 0, .72, 1.05, .62);
+  _pMesh(ch, SKIN, new T.SphereGeometry(.045, 8, 6),  .128, 1.595, 0, .72, 1.05, .62);
+  // Trumpi juodi plaukai: žemas plaukų sluoksnis viršugalvyje ir šonuose.
+  _pMesh(ch, 0x171717, new T.SphereGeometry(.132, 10, 7), 0, 1.688, -.012, 1.02, .43, 1.02);
+  _pBox(ch, 0x171717, .045, .085, .10, -.105, 1.625, -.005, 1, .92);
+  _pBox(ch, 0x171717, .045, .085, .10,  .105, 1.625, -.005, 1, .92);
   // Rankos: dvigubai storesnės, atskirtos į žastą ir dilbį su alkūnės pivotu.
   for (const [a, elbow] of [[aL, eL], [aR, eR]]) {
     _pBox(a, SHIRT, .22, .26, .20, 0, -.13, 0, 1, .90);
