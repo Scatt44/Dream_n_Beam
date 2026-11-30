@@ -1,0 +1,9 @@
+V21 – TERITORIJOS (SKLYPO PASIRINKIMAS)
+1. Naujas mygtukas „🗺️ Teritorijos“ (viršuje dešinėje). Atveria vaizdą iš viršaus: matosi žemė ir visi esami objektai (medžiai, akmenys, visureigis, buldozeris, tu pats).
+2. Ant žemės uždėtas pilkas stačiakampis – būsimas sklypas. Tempk kraštines ar kampus (baltos rankenėlės), vidų – kad perkeltum sklypą, tuščią vietą – kad slinktum žemėlapį. Priartinti / nutolinti galima mygtukais, pirštų suspaudimu ar pelės ratuku. Plotis ir gylis taip pat keičiami +/− mygtukais (po 2 m).
+3. Mažiausias sklypas 22 × 20 m, didžiausias 60 × 60 m. Rodomas namo kontūras ir vartų vieta (priekyje, durų pusėje).
+4. „✔ Tvirtinti“: namas perkeliamas į sklypą, o sklypo ribos ant žemės pažymimos kuoliukais su siūlu (kaip polių etape). Kuoliukų ir namo vietoje išvalomi medžiai.
+5. Prieš statybas sklypas privalomas – spaudžiant „Statyti“ be sklypo atsidaro žemėlapis. Prasidėjus statyboms sklypo keisti nebegalima (žemėlapis tik peržiūrai).
+6. Tvora dabar statoma tiksliai palei sklypo ribą (su vartais), statytojas eina aplink sklypą; kuoliukai su siūlu nyksta, kai ties jais pastatomas stulpas. Trinkelių takas eina tiesiai nuo durų iki vartų.
+7. Pataisyta klaida nature.js (computeBoundingSphere), dėl kurios nutrūkdavo medžių valymas. Service Worker cache v46.
+Naujas failas: js/plot.js.

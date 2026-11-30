@@ -1,11 +1,11 @@
 // Saugus vietinių žaidimo failų talpinimas.
 // Kryžminės kilmės užklausos (pvz., CDN bibliotekos) nekaupiamos ir neperimamos.
 'use strict';
-const CACHE = 'namas-secure-v45-roboto-condensed-offline-cache';
+const CACHE = 'namas-secure-v46-teritorijos';
 const CORE = [
   './', 'index.html', 'css/style.css', 'manifest.json', 'js/boot.js',
   'js/core.js', 'js/world.js', 'js/nature.js', 'js/house.js', 'js/character.js', 'js/input.js',
-  'js/build.js', 'js/site.js', 'js/vehicle.js', 'js/models.js', 'js/environment.js', 'js/suv.js',
+  'js/build.js', 'js/site.js', 'js/plot.js', 'js/vehicle.js', 'js/models.js', 'js/environment.js', 'js/suv.js',
   'js/shadows.js', 'js/main.js', 'icons/icon-192.png', 'icons/icon-512.png',
   'assets/models/bulldozer_v1.glb',
   'fonts/RobotoCondensed-Light.ttf', 'fonts/RobotoCondensed-Regular.ttf',

@@ -25,6 +25,7 @@
     <button id="dozerExit">Išlipti</button>
   </div>
   <button class="ui" id="cc" hidden>🎨 Spalva</button>
+  <button class="ui" id="plotBtn">🗺️ Teritorijos</button>
   <button class="ui" id="houseEdit">🏠 Namas</button>
   <button class="ui" id="houseInside" hidden>🚪 Įeiti į namą</button>
   <button class="ui" id="houseOutside" hidden>Išeiti iš namo</button>
@@ -52,6 +53,27 @@
     <button id="go">Pradėti statyti</button>
   </div>
 
+  <div id="terr" hidden>
+    <canvas id="terrCv"></canvas>
+    <div id="terrTop">
+      <div><b>🗺️ Teritorijos</b><span id="terrHint"></span></div>
+      <button id="terrClose" aria-label="Uždaryti">✕</button>
+    </div>
+    <div id="terrZoom">
+      <button id="terrZin" aria-label="Priartinti">＋</button>
+      <button id="terrZout" aria-label="Nutolinti">－</button>
+      <button id="terrCenter" aria-label="Centruoti">◎</button>
+    </div>
+    <div id="terrBar">
+      <div id="terrInfo"></div>
+      <div id="terrSteps">
+        <span>Plotis</span><button id="terrWm">−</button><b id="terrW"></b><button id="terrWp">+</button>
+        <span>Gylis</span><button id="terrDm">−</button><b id="terrD"></b><button id="terrDp">+</button>
+      </div>
+      <div id="terrBtns"><button id="terrReset">Atstatyti</button><button id="terrOk">✔ Tvirtinti</button></div>
+    </div>
+  </div>
+
   <script>
   (() => {
     'use strict';
@@ -59,12 +81,13 @@
     const GAME = [
       'js/core.js',
       'js/world.js?v=23',
-      'js/nature.js?v=2',
+      'js/nature.js?v=3',
       'js/house.js?v=3',
       'js/character.js',
       'js/input.js',
       'js/build.js',
-      'js/site.js?v=5',
+      'js/site.js?v=6',
+      'js/plot.js?v=1',
       'js/vehicle.js?v=22',
       'js/models.js',
       'js/environment.js?v=40', 'js/suv.js?v=39',
