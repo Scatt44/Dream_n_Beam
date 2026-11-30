@@ -73,13 +73,22 @@ const clk=new T.Clock();
     wt+=dt*(running?14:10)*sp;
     const stride=running?.92:.68;
     const armSwing=running?.78:.58;
-    lL.rotation.x=Math.sin(wt)*stride;
-    lR.rotation.x=-Math.sin(wt)*stride;
-    aL.rotation.x=-Math.sin(wt)*armSwing;
-    if(!bld)aR.rotation.x=Math.sin(wt)*armSwing;else aR.rotation.x=-.5;
+    const gait=Math.sin(wt);
+    lL.rotation.x=gait*stride;
+    lR.rotation.x=-gait*stride;
+    // Keliai labiau sulenkiami, kai koja kyla ir juda pirmyn.
+    kL.rotation.x=Math.max(0, -gait)*.62;
+    kR.rotation.x=Math.max(0, gait)*.62;
+    aL.rotation.x=-gait*armSwing;
+    if(!bld)aR.rotation.x=gait*armSwing;else aR.rotation.x=-.5;
+    // Lengvas priešingas alkūnių sulenkimas suteikia rankoms natūralų mostą.
+    eL.rotation.x=.12+Math.max(0, gait)*.42;
+    eR.rotation.x=.12+Math.max(0, -gait)*.42;
   } else if(!inDozer) {
     lL.rotation.x*=.8;lR.rotation.x*=.8;
     aL.rotation.x*=.8;
+    kL.rotation.x*=.8;kR.rotation.x*=.8;
+    eL.rotation.x*=.8;eR.rotation.x*=.8;
   }
 
   if(typeof terrainHeight==='function'){if(!inCar&&!inDozer)ch.position.y=terrainHeight(ch.position.x,ch.position.z);car.position.y=terrainHeight(car.position.x,car.position.z);if(!inDozer)dozer.position.y=terrainHeight(dozer.position.x,dozer.position.z);}

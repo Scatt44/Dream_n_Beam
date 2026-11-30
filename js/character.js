@@ -14,6 +14,12 @@ const aL = new T.Group(); aL.name = "left_arm";  aL.position.set(-0.212, 1.36, 0
 const aR = new T.Group(); aR.name = "right_arm"; aR.position.set( 0.212, 1.36, 0);
 ch.add(lL, lR, aL, aR);
 
+// Papildomi sąnarių pivotai: alkūnės ir keliai.
+const eL = new T.Group(); eL.name = "left_elbow";  eL.position.set(0, -.26, 0); aL.add(eL);
+const eR = new T.Group(); eR.name = "right_elbow"; eR.position.set(0, -.26, 0); aR.add(eR);
+const kL = new T.Group(); kL.name = "left_knee";  kL.position.set(0, -.43, 0); lL.add(kL);
+const kR = new T.Group(); kR.name = "right_knee"; kR.position.set(0, -.43, 0); lR.add(kR);
+
 const _pMats = {};
 function _pMat(hex) {
   return _pMats[hex] || (_pMats[hex] = new T.MeshStandardMaterial({ color: lin(hex), roughness: .85, metalness: 0, flatShading: true }));
@@ -50,20 +56,21 @@ function _pMesh(parent, hex, geo, x, y, z, sx = 1, sy = 1, sz = 1) {
   _pBox(ch, 0x222222, .028, .032, .02, -.05, 1.625, .125);      // akys
   _pBox(ch, 0x222222, .028, .032, .02, .05, 1.625, .125);
   _pBox(ch, 0x8a4a3a, .06, .015, .02, 0, 1.55, .122);           // burna
-  // Atvirkščia kepurė
-  _pMesh(ch, CAP, new T.SphereGeometry(.15, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0, 1.62, 0, 1, .95, 1.02);
-  _pBox(ch, CAP, .20, .025, .12, 0, 1.635, -.17);
-  // Rankos: marškinių rankovė, dilbis, plaštaka
-  for (const a of [aL, aR]) {
-    _pBox(a, SHIRT, .11, .26, .11, 0, -.13, 0, 1, .88);
-    _pBox(a, SKIN, .085, .24, .085, 0, -.37, 0, 1, .85);
-    _pBox(a, SKIN, .09, .09, .075, 0, -.53, 0, 1, .8);
+  // Rankos: dvigubai storesnės, atskirtos į žastą ir dilbį su alkūnės pivotu.
+  for (const [a, elbow] of [[aL, eL], [aR, eR]]) {
+    _pBox(a, SHIRT, .22, .26, .20, 0, -.13, 0, 1, .90);
+    _pMesh(a, SKIN, new T.SphereGeometry(.105, 8, 6), 0, -.255, 0, 1, .95, 1);
+    _pBox(elbow, SKIN, .17, .25, .17, 0, -.125, 0, 1, .88);
+    _pMesh(elbow, SKIN, new T.SphereGeometry(.085, 8, 6), 0, -.25, 0, 1, 1, 1);
+    _pBox(elbow, SKIN, .18, .09, .15, 0, -.285, .008, 1, .82);
   }
-  _pBox(aL, 0x333333, .095, .035, .095, 0, -.47, 0);            // laikrodis
-  // Kojos: džinsai ir batai
-  for (const [l, c] of [[lL, JEANS], [lR, JEANS2]]) {
-    _pBox(l, c, .16, .82, .16, 0, -.41, 0, 1.08, .88);
-    _pBox(l, SHOE, .165, .10, .27, 0, -.85, .045);
-    _pBox(l, 0xeeeeee, .17, .025, .275, 0, -.885, .045);        // padas
+  _pBox(eL, 0x333333, .18, .035, .18, 0, -.22, 0);             // laikrodis
+  // Kojos: šlaunys ir atskirai judančios blauzdos su kelio pivotais.
+  for (const [l, knee, c] of [[lL, kL, JEANS], [lR, kR, JEANS2]]) {
+    _pBox(l, c, .16, .43, .16, 0, -.215, 0, 1.08, .92);
+    _pMesh(l, SKIN, new T.SphereGeometry(.075, 8, 6), 0, -.425, 0, 1, 1, 1);
+    _pBox(knee, c, .13, .43, .13, 0, -.215, 0, .92, .82);
+    _pBox(knee, SHOE, .165, .10, .27, 0, -.445, .045);
+    _pBox(knee, 0xeeeeee, .17, .025, .275, 0, -.48, .045);    // padas
   }
 })();
