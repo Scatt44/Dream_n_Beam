@@ -1,6 +1,10 @@
+@font-face{font-family:'Roboto Condensed';src:url('../fonts/RobotoCondensed-Light.ttf') format('truetype');font-style:normal;font-weight:300;font-display:swap}
+@font-face{font-family:'Roboto Condensed';src:url('../fonts/RobotoCondensed-Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Roboto Condensed';src:url('../fonts/RobotoCondensed-Medium.ttf') format('truetype');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Roboto Condensed';src:url('../fonts/RobotoCondensed-Bold.ttf') format('truetype');font-style:normal;font-weight:700 900;font-display:swap}
 :root{--pn:rgba(28,36,30,.94);--fg:#f6f1e4;--ac:#f2b441;--ok:#6fbf73;--bd:#46564a;box-sizing:border-box}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#9fd0f0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);touch-action:none;user-select:none;-webkit-user-select:none}
+*{box-sizing:border-box;font-family:'Roboto Condensed',sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd0f0;font-family:'Roboto Condensed',sans-serif;color:var(--fg);touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .ui{position:fixed;z-index:5}
 #top{left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);pointer-events:none}
@@ -16,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #pn{left:0;right:0;bottom:0;background:var(--pn);padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 14px);border-radius:18px 18px 0 0;max-height:80%;overflow:auto;z-index:8}
 #pn[hidden]{display:none}
 .h{display:flex;justify-content:space-between;align-items:center;font-size:17px}
-button{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 #x{background:none;border:0;font-size:20px;padding:4px 8px}
 #chips,.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .c,.o{padding:9px 12px;border-radius:9px;border:1px solid var(--bd);background:#2b372f;font-size:14px}
