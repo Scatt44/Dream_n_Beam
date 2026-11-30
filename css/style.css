@@ -66,3 +66,30 @@ button,input,select,textarea{font:inherit;color:inherit}
 #dozerControls button{border:1px solid #9c8a5a;border-radius:12px;padding:11px 14px;background:#202b25;color:white;font-weight:700;font-size:15px}
 
 #dozerControls[hidden],#dozerEnter[hidden]{display:none!important}
+
+/* V21: Teritorijos (sklypo pasirinkimas vaizde iš viršaus) */
+#plotBtn{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 70px);z-index:8;appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:10px 14px;min-height:42px;background:rgba(28,36,30,.94);color:#f6f1e4;font-size:14px;font-weight:700;line-height:1.2;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+#plotBtn:active{background:#3b4a3e;transform:translateY(1px)}
+@media (max-height:700px){#plotBtn{top:calc(env(safe-area-inset-top,0px) + 62px)}}
+body.terr>*:not(canvas):not(#terr){display:none!important}
+#terr{position:fixed;inset:0;z-index:50;touch-action:none}
+#terr[hidden]{display:none}
+#terrCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#terrTop{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#terrTop>div{flex:1;background:var(--pn);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.35;display:flex;flex-direction:column;gap:2px}
+#terrTop b{font-size:16px}
+#terrTop span{opacity:.8}
+#terrClose{pointer-events:auto;width:44px;height:44px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:var(--pn);font-size:19px}
+#terrZoom{position:absolute;right:10px;top:50%;transform:translateY(-62%);display:flex;flex-direction:column;gap:8px}
+#terrZoom button{width:44px;height:44px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:var(--pn);font-size:20px;font-weight:700}
+#terrBar{position:absolute;left:0;right:0;bottom:0;background:var(--pn);border-radius:18px 18px 0 0;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;flex-direction:column;gap:10px}
+#terrInfo{font-size:16px;font-weight:700;text-align:center}
+#terrSteps{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px}
+#terrSteps span{opacity:.75;margin-left:8px}
+#terrSteps b{min-width:46px;text-align:center}
+#terrSteps button{width:40px;height:36px;border:1px solid var(--bd);border-radius:9px;background:#2b372f;font-size:20px;line-height:1}
+#terrBtns{display:flex;gap:10px}
+#terrBtns button{padding:14px;font-size:16px;font-weight:700;border:0;border-radius:12px}
+#terrReset{flex:0 0 32%;background:#2b372f;border:1px solid var(--bd)!important}
+#terrOk{flex:1;background:var(--ok);color:#10200f}
+#terr.lock #terrSteps,#terr.lock #terrBtns{display:none}
