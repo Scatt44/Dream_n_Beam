@@ -80,8 +80,11 @@ function _pMesh(parent, hex, geo, x, y, z, sx = 1, sy = 1, sz = 1) {
   _pBox(eL, 0x333333, .18, .035, .18, 0, -.22, 0);             // laikrodis
   // Kojos: šlaunys ir atskirai judančios blauzdos su kelio pivotais.
   for (const [l, knee, c] of [[lL, kL, JEANS], [lR, kR, JEANS2]]) {
-    _pBox(l, c, .16, .43, .16, 0, -.215, 0, 1.08, .92);
-    _pMesh(l, SKIN, new T.SphereGeometry(.075, 8, 6), 0, -.425, 0, 1, 1, 1);
+    // Šlaunis baigiasi tiksliai ties kelio pivotu – nebesitęsia už kelio.
+    _pBox(l, c, .16, .215, .16, 0, -.1075, 0, 1.08, .92);
+    // Kelio sąnarys sujungia šlaunį ir blauzdą viename taške.
+    _pMesh(knee, c, new T.SphereGeometry(.071, 8, 6), 0, -.005, 0, 1, 1, .92);
+    // Blauzda prasideda nuo kelio ir tęsiasi žemyn.
     _pBox(knee, c, .13, .47, .13, 0, -.235, 0, .92, .58);
     _pBox(knee, SHOE, .155, .09, .255, 0, -.45, .045);
     _pBox(knee, 0xeeeeee, .16, .025, .26, 0, -.485, .045);    // padas
