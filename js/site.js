@@ -16,6 +16,7 @@ function _sBox(parent,w,h,d,color,x,y,z){
  return _sMesh(parent,g,color,x,y,z);
 }
 
+const SITE_SP=.2;   // pirmoji polių etapo dalis – siūlų tempimas
 function siteBuild(w,d){
  if(!houseParts.site){houseParts.site=new T.Group();H.add(houseParts.site);}
  const g=houseParts.site,hw=w/2,hd=d/2;
@@ -73,6 +74,17 @@ function siteBuild(w,d){
   O.piles.push({x,z,ox:ox/ol,oz:oz/ol,hole,mound,pile,conc});
  }
 
+ // Siūlai ant kuoliukų per visas sienų kraštines – rodo, kad poliai bus tiesioje linijoje. Po polių darbų dingsta.
+ O.pstr=new T.Group();O.pstr.visible=false;g.add(O.pstr);O.lines=[];
+ const ex=.9,lnDefs=[[[-px-ex,pz],[px+ex,pz],0,1],[[px,pz+ex],[px,-pz-ex],1,0],[[px+ex,-pz],[-px-ex,-pz],0,-1],[[-px,-pz-ex],[-px,pz+ex],-1,0]];
+ for(const[a,b,nxo,nzo]of lnDefs){
+  const L=Math.hypot(b[0]-a[0],b[1]-a[1]),sa=_sBox(O.pstr,.06,.7,.06,0xc9a066,a[0],0,a[1]),sb=_sBox(O.pstr,.06,.7,.06,0xc9a066,b[0],0,b[1]);
+  const gs=new T.BoxGeometry(L,.025,.025);gs.translate(L/2,0,0);
+  const str=_sMesh(O.pstr,gs,0xfff1b8,a[0],.58,a[1],.8);str.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+  sa.visible=sb.visible=str.visible=false;
+  O.lines.push({a,b,nxo,nzo,sa,sb,str});
+ }
+
  // 3) Pamatas: klojinys, betono plokštė ir betono maišyklė.
  const sw=w+.4,sd=d+.4;
  O.form=new T.Group();O.form.visible=false;g.add(O.form);
@@ -113,10 +125,12 @@ function siteProg(k,p){
    }
   }
  }else if(k===1){
-  const n=O.piles.length;
-  O.mixer.visible=p>0&&p<1;O.drum.rotation.y=p*70;
+  const n=O.piles.length,pp=_sClamp((p-SITE_SP)/(1-SITE_SP),0,1),sp=_sClamp(p/SITE_SP,0,1);
+  O.pstr.visible=p>0&&p<1;
+  O.lines.forEach((ln,i)=>{const t=_sClamp(sp*4-i,0,1);ln.sa.visible=ln.sb.visible=ln.str.visible=t>0;ln.str.scale.x=Math.max(.001,t);});
+  O.mixer.visible=pp>0&&pp<1;O.drum.rotation.y=pp*70;
   O.piles.forEach((o,i)=>{
-   const l=_sClamp(p*n-i,0,1);
+   const l=_sClamp(pp*n-i,0,1);
    // 0–.3 gręžiama skylė, .3–.5 įleidžiami strypai, .5–1 pilamas betonas
    const h=_sEase(_sClamp(l/.3,0,1)),e=_sEase(_sClamp((l-.3)/.2,0,1)),c=_sClamp((l-.5)/.5,0,1);
    o.hole.visible=l>0;o.hole.scale.set(h,1,h);
@@ -146,7 +160,12 @@ function siteWork(k,p){
   return{x:hx+lx,z:hz+lz,fx:hx+lx+(rev?-3:3),fz:hz+lz,tol:1.1,tool:'rake',a0:-.75,a1:.28,sp:6};
  }
  if(O&&k===1){
-  const n=O.piles.length,i=Math.min(n-1,Math.floor(p*n)),l=p*n-i,o=O.piles[i];
+  if(p<SITE_SP){
+   const sp=p/SITE_SP,i=Math.min(3,Math.floor(sp*4)),t=sp*4-i,ln=O.lines[i];
+   const lx=ln.a[0]+(ln.b[0]-ln.a[0])*(.5+(t-.5)*.4),lz=ln.a[1]+(ln.b[1]-ln.a[1])*(.5+(t-.5)*.4);
+   return{x:hx+lx+ln.nxo*1.4,z:hz+lz+ln.nzo*1.4,fx:hx+lx,fz:hz+lz,tol:1.1,tool:null,a0:-.6,a1:.06,sp:3};
+  }
+  const pp=(p-SITE_SP)/(1-SITE_SP),n=O.piles.length,i=Math.min(n-1,Math.floor(pp*n)),l=pp*n-i,o=O.piles[i];
   const ph=l<.3?{tool:'auger',a0:-.8,a1:.18,sp:9}:l<.5?{tool:null,a0:-.5,a1:.1,sp:4}:{tool:'shovel',a0:-.9,a1:.4,sp:6};
   return{x:hx+o.x+o.ox*1.15,z:hz+o.z+o.oz*1.15,fx:hx+o.x,fz:hz+o.z,tol:.4,...ph};
  }
