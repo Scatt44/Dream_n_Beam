@@ -1,7 +1,7 @@
 // statybų logika
 const S=[
 {n:'Lyginimas',d:'Pirmiausia sklypas turi būti lygus: nugrėbk kauburius ir išlygink žemę.',m:['Žvyras','Stiklas','Šiaudai'],t:['Grėblys','Plaktukas','Teptukas'],ok:[0,0],hm:'Aikštelei reikia kieto, laidaus vandeniui pagrindo.',ht:'Žemę lyginame grėbliu.',dur:16},
-{n:'Poliai',d:'Namą laikys poliai: išgręžk duobes ir įleisk betoninius polius.',m:['Betoniniai poliai','Stiklas','Audinys'],t:['Žemės grąžtas','Teptukas','Pjūklas'],ok:[0,0],hm:'Poliai turi būti tvirti ir atsparūs drėgmei.',ht:'Duobėms išgręžti reikia grąžto.',dur:20},
+{n:'Poliai',d:'Namą laikys poliai: išgręžk duobes, įleisk armatūros strypus ir užpilk betonu.',m:['Betoniniai poliai','Stiklas','Audinys'],t:['Žemės grąžtas','Teptukas','Pjūklas'],ok:[0,0],hm:'Poliai turi būti tvirti ir atsparūs drėgmei.',ht:'Duobėms išgręžti reikia grąžto.',dur:20},
 {n:'Pamatas',d:'Aplink polius sumontuojame klojinį ir užpilame betoną.',m:['Betonas','Smėlis','Šiaudai'],t:['Kastuvas','Plaktukas','Teptukas'],ok:[0,0],hm:'Pamatams reikia kažko labai tvirto ir patvaraus.',ht:'Betoną reikia semti ir paskleisti kastuvu.',dur:14},
 {n:'Sienos',d:'Sienas klojame eilėmis, kiekvieną sujungdami skiediniu.',m:['Plytos','Stiklas','Audinys'],t:['Pjūklas','Mūrininko mentė','Teptukas'],ok:[0,1],hm:'Sienoms reikia kieto, šilumą laikančio mūro blokelio.',ht:'Mūrijant skiedinys paskleidžiamas mente.',dur:36},
 {n:'Langai',d:'Į angas įstatome rėmus ir stiklą.',m:['Stiklas','Plienas','Plytos'],t:['Silikono pistoletas','Kastuvas','Plaktukas'],ok:[0,0],hm:'Pro langą turi matytis lauke, todėl reikia skaidrios medžiagos.',ht:'Stiklą reikia sandarinti, o ne daužyti ar kasti.',dur:7},

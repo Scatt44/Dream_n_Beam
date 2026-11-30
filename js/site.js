@@ -63,12 +63,14 @@ function siteBuild(w,d){
   const ox=Math.abs(x)>px-.01?Math.sign(x):0,oz=Math.abs(z)>pz-.01?Math.sign(z):0,ol=Math.hypot(ox,oz)||1;
   const hole=_sMesh(g,new T.CylinderGeometry(.36,.32,.03,10),0x2a1d12,x,.085,z,1);
   const mound=_sMesh(g,new T.ConeGeometry(.45,.32,7),0x6b4d30,x+ox/ol*.66,.23,z+oz/ol*.66,1);
+  // Armatūros narvelis (strypai + žiedas) – įleidžiamas į išgręžtą skylę.
   const pile=new T.Group();pile.position.set(x,0,z);g.add(pile);
-  _sMesh(pile,new T.CylinderGeometry(.17,.17,1.6,8),0xa9a79f,0,.24-.8,0,.9);
-  _sMesh(pile,new T.CylinderGeometry(.2,.2,.06,8),0x8c8a83,0,.21,0,.9);
-  for(const[rx,rz]of[[.07,.07],[-.07,.07],[.07,-.07],[-.07,-.07]])_sMesh(pile,new T.CylinderGeometry(.015,.015,.22,5),0x6a4f3a,rx,.33,rz,.7);
-  hole.visible=mound.visible=pile.visible=false;
-  O.piles.push({x,z,ox:ox/ol,oz:oz/ol,hole,mound,pile});
+  for(const[rx,rz]of[[.09,.09],[-.09,.09],[.09,-.09],[-.09,-.09]])_sMesh(pile,new T.CylinderGeometry(.018,.018,1.3,5),0x6a4f3a,rx,.05,rz,.7);
+  for(const ty of[.15,.5]){const ring=_sMesh(pile,new T.TorusGeometry(.13,.012,4,8),0x7a5a40,0,ty,0,.7);ring.rotation.x=Math.PI/2;}
+  // Betonas, kuriuo po truputį užpildoma skylė.
+  const conc=_sMesh(g,new T.CylinderGeometry(.31,.31,.1,10),0x5c5b56,x,.07,z,.9);
+  hole.visible=mound.visible=pile.visible=conc.visible=false;
+  O.piles.push({x,z,ox:ox/ol,oz:oz/ol,hole,mound,pile,conc});
  }
 
  // 3) Pamatas: klojinys, betono plokštė ir betono maišyklė.
@@ -112,12 +114,18 @@ function siteProg(k,p){
   }
  }else if(k===1){
   const n=O.piles.length;
+  O.mixer.visible=p>0&&p<1;O.drum.rotation.y=p*70;
   O.piles.forEach((o,i)=>{
-   const l=_sClamp(p*n-i,0,1),h=_sEase(_sClamp(l/.4,0,1)),e=_sEase(_sClamp((l-.4)/.45,0,1));
+   const l=_sClamp(p*n-i,0,1);
+   // 0–.3 gręžiama skylė, .3–.5 įleidžiami strypai, .5–1 pilamas betonas
+   const h=_sEase(_sClamp(l/.3,0,1)),e=_sEase(_sClamp((l-.3)/.2,0,1)),c=_sClamp((l-.5)/.5,0,1);
    o.hole.visible=l>0;o.hole.scale.set(h,1,h);
-   const mg=l<.4?h:1-.65*_sEase(_sClamp((l-.85)/.15,0,1));
+   const mg=l<.3?h:1-.65*_sEase(_sClamp((l-.85)/.15,0,1));
    o.mound.visible=l>0;o.mound.scale.set(mg,mg,mg);
-   o.pile.visible=l>.4;o.pile.position.y=(1-e)*1.5;
+   o.pile.visible=l>.3;o.pile.position.y=(1-e)*1.5;
+   o.conc.visible=c>0;
+   const cs=.15+.85*_sEase(c);o.conc.scale.set(cs,1,cs);o.conc.position.y=.07+c*.05;
+   o.conc.material.color.copy(lin(0x5c5b56)).lerp(lin(0xa9a79f),c);
   });
  }else if(k===2){
   const fa=_sEase(_sClamp(p/.2,0,1)),sa=_sClamp((p-.15)/.85,0,1);
@@ -138,8 +146,9 @@ function siteWork(k,p){
   return{x:hx+lx,z:hz+lz,fx:hx+lx+(rev?-3:3),fz:hz+lz,tol:1.1,tool:'rake',a0:-.75,a1:.28,sp:6};
  }
  if(O&&k===1){
-  const o=O.piles[Math.min(O.piles.length-1,Math.floor(p*O.piles.length))];
-  return{x:hx+o.x+o.ox*1.15,z:hz+o.z+o.oz*1.15,fx:hx+o.x,fz:hz+o.z,tol:.4,tool:'auger',a0:-.8,a1:.18,sp:9};
+  const n=O.piles.length,i=Math.min(n-1,Math.floor(p*n)),l=p*n-i,o=O.piles[i];
+  const ph=l<.3?{tool:'auger',a0:-.8,a1:.18,sp:9}:l<.5?{tool:null,a0:-.5,a1:.1,sp:4}:{tool:'shovel',a0:-.9,a1:.4,sp:6};
+  return{x:hx+o.x+o.ox*1.15,z:hz+o.z+o.oz*1.15,fx:hx+o.x,fz:hz+o.z,tol:.4,...ph};
  }
  if(O&&k===2){
   const lx=Math.sin(p*Math.PI*6)*O.hw*.75;
