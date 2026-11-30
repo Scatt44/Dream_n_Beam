@@ -51,3 +51,7 @@ Jei pakeitimai telefone neatsinaujina, uždaryk žaidimą ir perkrauk puslapį; 
 - `js/player.js` įkelia vietinį GLB ir išsaugo `ch`, `lL`, `lR`, `aL`, `aR` animacijos objektus.
 - `main.js`, `input.js`, `build.js`, `vehicle.js`, `world.js`, `nature.js` ir `models.js` nekeičiami.
 - `sw.js` talpyklos versija atnaujinta, kad telefonas neberodytų seno veikėjo.
+
+
+## Šriftas neprisijungus
+Roboto Condensed šrifto failai yra įtraukti į `fonts/` aplanką. Jie įkeliami iš paties žaidimo, ne iš Google Fonts. Service worker įtraukia visus keturis svorius į pradinę talpyklą, todėl įdiegus / pirmą kartą atvėrus žaidimą per HTTPS arba localhost, šriftas veiks ir be interneto.
