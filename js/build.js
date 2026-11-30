@@ -17,7 +17,7 @@ function render(){
  const s=S[sel];$('pt').textContent=s.n;$('pd').textContent=done[sel]?'Šis etapas baigtas.':s.d;
  for(const[id,arr,v,key]of[['mm',s.m,sm,'m'],['tt',s.t,st,'t']]){const e=$(id);e.innerHTML='';arr.forEach((n,i)=>{const b=document.createElement('button');b.className='o'+(v==i?' on':'');b.textContent=n;b.onclick=()=>{if(key=='m')sm=i;else st=i;render()};e.appendChild(b)})}
  $('go').style.display=done[sel]?'none':'block'}
-$('bb').onclick=()=>{if(bld)return;if(done[sel]||lock(sel)){sel=S.findIndex((s,k)=>!done[k]&&!lock(k));if(sel<0)sel=0;sm=st=-1}render();$('pn').hidden=false};
+$('bb').onclick=()=>{if(bld)return;if(typeof plotGate==='function'&&!plotGate())return;if(done[sel]||lock(sel)){sel=S.findIndex((s,k)=>!done[k]&&!lock(k));if(sel<0)sel=0;sm=st=-1}render();$('pn').hidden=false};
 $('x').onclick=()=>$('pn').hidden=true;
 $('go').onclick=()=>{const s=S[sel];
  if(sm<0||st<0)return toast('Pasirink medžiagą ir įrankį.');

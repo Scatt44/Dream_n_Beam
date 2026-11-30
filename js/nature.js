@@ -310,7 +310,7 @@ function _natureEraseNear(x, z, radius) {
       }
       part.mesh.count = kept.length;
       part.mesh.instanceMatrix.needsUpdate = true;
-      part.mesh.computeBoundingSphere();
+      if(part.mesh.computeBoundingSphere)part.mesh.computeBoundingSphere();
     }
   }
   if (removed.length) {

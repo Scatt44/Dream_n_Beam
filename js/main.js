@@ -5,6 +5,7 @@ const clk=new T.Clock();
 (function loop(){
   requestAnimationFrame(loop);
   const dt=Math.min(clk.getDelta(),.05);
+  if(typeof terrFrame==='function'&&terrFrame(dt))return;   // Teritorijų žemėlapis (vaizdas iš viršaus)
   tmr+=dt;
   let moving=false,sp=0,running=!!(keys.ShiftLeft||keys.ShiftRight);
 

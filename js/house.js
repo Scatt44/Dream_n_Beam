@@ -260,6 +260,7 @@ function houseBuild(){
  const w=houseCfg.shape==='wide'?11:houseCfg.shape==='compact'?7:9;
  const d=houseCfg.shape==='L'?9:7, wallH=3.05, y=FOUND_H;
  houseDim.w=w;houseDim.d=d;
+ if(typeof plotHousePlace==='function')plotHousePlace(w,d);   // namas pastatomas sklypo viduje
  if(typeof siteBuild==='function')siteBuild(w,d);
  const wall=houseCfg.wallColor, trim='#e8dfd0';
  const add=(k,parent,o)=>{o.userData.s=o.scale.clone();o.visible=false;P[k].push(o);return o};
@@ -322,17 +323,9 @@ function houseBuild(){
  // Kaminas sąmoningai nebekuriamas automatiškai: jo fiksuota vieta
  // ankstesnėje geometrijoje kirsdavosi su stogo šlaitu.
  // Fence and path remain available as the later construction stages.
- for(let x=-10;x<=10;x+=2){
-  const post=houseBox(houseParts.fence,.18,1.15,.18,'#c8955a',x,.0,-7);add(6,houseParts.fence,post);
-  if(x<10){const rail=houseBox(houseParts.fence,1.8,.12,.10,'#d9aa6e',x+1,.35,-7);add(6,houseParts.fence,rail);}
- }
- for(let z=-6;z<=8;z+=2){
-  const post=houseBox(houseParts.fence,.18,1.15,.18,'#c8955a',10,.0,z);add(6,houseParts.fence,post);
-  if(z<8){const rail=houseBox(houseParts.fence,.10,.12,1.8,'#d9aa6e',10,.35,z+1);add(6,houseParts.fence,rail);}
- }
- for(let z=-6;z<=8;z+=.85){
-  const tile=houseBox(houseParts.path,.8,.08,.75,'#bdb7ad',-.45,-.02,z);add(7,houseParts.path,tile);
- }
+ // Tvora eina palei sklypo ribą, takas – nuo durų iki vartų (žr. js/plot.js).
+ if(typeof plotBuildFence==='function')plotBuildFence();
+ if(typeof plotBuildPath==='function')plotBuildPath(w,d,o=>add(7,houseParts.path,o));
  // L extension creates a visibly different footprint
  if(houseCfg.shape==='L'){
   const wing=new T.Group();wing.position.set(-w*.25,0,-d*.55);H.add(wing);
@@ -345,6 +338,7 @@ function houseBuild(){
  H.updateMatrixWorld(true);
 }
 function prog(k,p){
+ if(k===6){if(typeof plotFenceProg==='function')plotFenceProg(p);return;}
  if(k<3){if(typeof siteProg==='function')siteProg(k,p);return;}
  if(k===3)wallProg(p);
  const a=P[k],n=a.length;

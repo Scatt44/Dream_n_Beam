@@ -167,6 +167,8 @@ function siteProg(k,p){
 function siteWork(k,p){
  const O=SITE,hx=H.position.x,hz=H.position.z;
  if(k===3&&typeof houseWallWork==='function'){const r=houseWallWork(p);if(r)return r;}
+ if(k===6&&typeof plotFenceWork==='function'){const r=plotFenceWork(p);if(r)return r;}
+ if(k===7&&typeof plotPathWork==='function'){const r=plotPathWork(p);if(r)return r;}
  if(O&&k===0){
   const t=Math.min(O.rn-.0001,p*O.rn),i=Math.floor(t),f=t-i,rev=i%2===1;
   const lx=rev?O.pw/2-f*O.pw:-O.pw/2+f*O.pw,lz=-O.pd/2+O.rd*(i+.5);
