@@ -66,11 +66,22 @@
     </div>
     <div id="terrBar">
       <div id="terrInfo"></div>
-      <div id="terrSteps">
-        <span>Plotis</span><button id="terrWm">−</button><b id="terrW"></b><button id="terrWp">+</button>
-        <span>Gylis</span><button id="terrDm">−</button><b id="terrD"></b><button id="terrDp">+</button>
+      <div id="terrTabs">
+        <button data-m="plot">▭ Sklypas</button><button data-m="gate">🚪 Įvažiavimas</button><button data-m="house">🏠 Namas</button>
       </div>
-      <div id="terrBtns"><button id="terrReset">Atstatyti</button><button id="terrOk">✔ Tvirtinti</button></div>
+      <div id="terrCtx">
+        <div class="tc" id="tcPlot">
+          <span>↔</span><button id="terrWm">−</button><b id="terrW"></b><button id="terrWp">+</button>
+          <span>↕</span><button id="terrDm">−</button><b id="terrD"></b><button id="terrDp">+</button>
+          <span>↻</span><button id="terrRotL">⟲</button><b id="terrAng"></b><button id="terrRotR">⟳</button>
+        </div>
+        <div class="tc" id="tcGate"><span>Bakstelėk sklypo ribą – ten bus įvažiavimas.</span></div>
+        <div class="tc" id="tcHouse">
+          <button id="terrHouseAdd" class="wide">➕ Pridėti planuojamo namo ribas</button>
+          <span id="terrHouseTools"><span>Pasukti</span><button id="terrHRotL">⟲</button><b id="terrHAng"></b><button id="terrHRotR">⟳</button><button id="terrHouseDel" class="wide">Pašalinti ribas</button></span>
+        </div>
+      </div>
+      <div id="terrBtns"><button id="terrAdd">＋ Sklypas</button><button id="terrDel" aria-label="Šalinti sklypą">🗑</button><button id="terrOk">✔ Tvirtinti</button></div>
     </div>
   </div>
 
@@ -86,8 +97,8 @@
       'js/character.js',
       'js/input.js',
       'js/build.js',
-      'js/site.js?v=6',
-      'js/plot.js?v=1',
+      'js/site.js?v=7',
+      'js/plot.js?v=2',
       'js/vehicle.js?v=22',
       'js/models.js',
       'js/environment.js?v=40', 'js/suv.js?v=39',

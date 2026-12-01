@@ -1,0 +1,12 @@
+V22 – KELI SKLYPAI, PASUKAMI SKLYPAI IR NAMAI, ĮVAŽIAVIMAS
+Mygtukas „🗺️ Teritorijos“ atveria žemėlapį (vaizdas iš viršaus). Apačioje – trys skiltys:
+1. ▭ Sklypas – tempk kraštines/kampus (keisti dydį), vidų (perkelti), ↻ ratuką (pasukti bet kokiu kampu) arba ⟲ ⟳ mygtukus (±5°). Plotis/gylis keičiami ir ± mygtukais.
+2. 🚪 Įvažiavimas – bakstelėk arba nutempk ant sklypo ribos, kur turi būti įvažiavimas (vartai 3,6 m).
+3. 🏠 Namas – „Pridėti planuojamo namo ribas“: namo kontūras atsiranda sklype. Tempk jį bet kur sklype (neišeina už ribų), ↻ ratuku ar ⟲ ⟳ pasuk 360°. Durų pusė pažymėta ruda linija.
+4. „＋ Sklypas“ prideda naują sklypą (tiek, kiek telpa). Sklypų ribos negali kirstis. „🗑“ pašalina pasirinktą sklypą.
+5. „✔ Tvirtinti“: ant žemės atsiranda siūlai ant kuoliukų – sklypo riba (su tarpu įvažiavimui) ir oranžinė namo ribų virvelė.
+6. Kiekviename sklype gali stovėti po namą. Aktyvus namas – sklypo, kuriame stovi žaidėjas (persijungia automatiškai) arba pasirinktas žemėlapyje. Kiekvieno namo statybų etapai ir išvaizda (forma, spalvos…) saugomi atskirai.
+7. Tvora statoma palei sklypo ribą (su vartais), trinkelių takas – nuo durų iki įvažiavimo, apeinant namą.
+8. Prasidėjus namo statyboms to sklypo keisti nebegalima (rodoma 🔒), kiti sklypai – galima.
+9. Pasukti namai: statytojo darbo vietos, lyginimas, įėjimas į namą, žaidėjo ir visureigio susidūrimai veikia pagal namo kampą.
+Pakeisti failai: js/plot.js (visiškai perrašytas), js/house.js, js/site.js, js/main.js, js/vehicle.js, index.html, css/style.css, sw.js.
