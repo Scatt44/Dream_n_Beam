@@ -80,16 +80,26 @@ body.terr>*:not(canvas):not(#terr){display:none!important}
 #terrTop b{font-size:16px}
 #terrTop span{opacity:.8}
 #terrClose{pointer-events:auto;width:44px;height:44px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:var(--pn);font-size:19px}
-#terrZoom{position:absolute;right:10px;top:50%;transform:translateY(-62%);display:flex;flex-direction:column;gap:8px}
+#terrZoom{position:absolute;right:10px;top:46%;transform:translateY(-62%);display:flex;flex-direction:column;gap:8px}
 #terrZoom button{width:44px;height:44px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:var(--pn);font-size:20px;font-weight:700}
-#terrBar{position:absolute;left:0;right:0;bottom:0;background:var(--pn);border-radius:18px 18px 0 0;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;flex-direction:column;gap:10px}
-#terrInfo{font-size:16px;font-weight:700;text-align:center}
-#terrSteps{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px}
-#terrSteps span{opacity:.75;margin-left:8px}
-#terrSteps b{min-width:46px;text-align:center}
-#terrSteps button{width:40px;height:36px;border:1px solid var(--bd);border-radius:9px;background:#2b372f;font-size:20px;line-height:1}
-#terrBtns{display:flex;gap:10px}
-#terrBtns button{padding:14px;font-size:16px;font-weight:700;border:0;border-radius:12px}
-#terrReset{flex:0 0 32%;background:#2b372f;border:1px solid var(--bd)!important}
+#terrBar{position:absolute;left:0;right:0;bottom:0;background:var(--pn);border-radius:18px 18px 0 0;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;gap:8px}
+#terrInfo{font-size:15px;font-weight:700;text-align:center}
+#terrTabs{display:flex;gap:6px}
+#terrTabs button{flex:1;padding:9px 4px;font-size:13px;font-weight:700;border:1px solid var(--bd);border-radius:10px;background:#2b372f}
+#terrTabs button.on{background:#f2b441;color:#2b2208;border-color:#f2b441}
+#terrCtx{min-height:40px;display:flex;align-items:center;justify-content:center}
+.tc{display:none;align-items:center;justify-content:center;gap:4px;font-size:15px;flex-wrap:wrap}
+.m-plot #tcPlot,.m-gate #tcGate,.m-house #tcHouse{display:flex}
+.tc span{opacity:.75}
+.tc b{min-width:38px;text-align:center;font-size:13px}
+.tc button{min-width:30px;height:34px;border:1px solid var(--bd);border-radius:9px;background:#2b372f;font-size:18px;line-height:1;padding:0 6px}
+.tc button.wide{font-size:13px;font-weight:700;padding:0 12px}
+#terrHouseTools{display:flex;align-items:center;gap:6px;opacity:1}
+#terrHouseTools[hidden],#terrHouseAdd[hidden]{display:none}
+#terrBtns{display:flex;gap:8px}
+#terrBtns button{padding:13px;font-size:15px;font-weight:700;border:0;border-radius:12px}
+#terrAdd{flex:0 0 34%;background:#2b372f;border:1px solid var(--bd)!important}
+#terrDel{flex:0 0 14%;background:#2b372f;border:1px solid var(--bd)!important}
 #terrOk{flex:1;background:var(--ok);color:#10200f}
-#terr.lock #terrSteps,#terr.lock #terrBtns{display:none}
+#terr.nosel #terrTabs,#terr.nosel #terrCtx,#terr.nosel #terrDel{display:none}
+#terr.lock #tcPlot,#terr.lock #tcGate,#terr.lock #tcHouse,#terr.lock #terrDel{display:none}
