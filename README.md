@@ -1,4 +1,4 @@
-# Mano namas 3D
+# Dream & Beam
 
 3D žaidimas naršyklėje (Three.js): vaikščiok, statyk namą, tvorą, taką, važiuok visureigiu.
 
