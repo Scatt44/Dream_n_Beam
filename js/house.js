@@ -240,12 +240,12 @@ function houseWallWork(p){
  const n=cl(p,0,1)*(O.total+O.A),idx=cl(Math.floor(n),0,O.total-1);
  let wl=O.walls[0];
  for(const q of O.walls)if(idx>=q.start&&idx<q.start+q.segs.length)wl=q;
- const li=idx-wl.start,s=wl.segs[li],hx=H.position.x,hz=H.position.z;
+ const li=idx-wl.start,s=wl.segs[li],hx=0,hz=0;   // koordinatės namo vietinėje sistemoje (į pasaulio – siteWork)
  const tx=Math.cos(wl.rot),tz=-Math.sin(wl.rot),nx=Math.sin(wl.rot),nz=Math.cos(wl.rot);
  const hw=wl.cx*nx+wl.cz*nz;                       // atstumas nuo namo centro iki sienos
  const slide=Math.sin(li/Math.max(1,wl.segs.length)*Math.PI*3)*wl.len*.18;
  const sx=wl.cx+nx*2.1+tx*slide,sz=wl.cz+nz*2.1+tz*slide;
- const bx=ch.position.x-hx,bz=ch.position.z-hz;
+ const[bx,bz]=W2H(ch.position.x,ch.position.z);
  const out=bx*nx+bz*nz;
  // Jei statytojas kitoje namo pusėje – pirmiausia apeina namo kampą, o ne eina per sieną.
  if(out<hw+.9&&Math.hypot(bx-sx,bz-sz)>2.4){
@@ -323,8 +323,7 @@ function houseBuild(){
  // Kaminas sąmoningai nebekuriamas automatiškai: jo fiksuota vieta
  // ankstesnėje geometrijoje kirsdavosi su stogo šlaitu.
  // Fence and path remain available as the later construction stages.
- // Tvora eina palei sklypo ribą, takas – nuo durų iki vartų (žr. js/plot.js).
- if(typeof plotBuildFence==='function')plotBuildFence();
+ // Tvora kuriama kartu su sklypu, takas – nuo durų iki įvažiavimo (žr. js/plot.js).
  if(typeof plotBuildPath==='function')plotBuildPath(w,d,o=>add(7,houseParts.path,o));
  // L extension creates a visibly different footprint
  if(houseCfg.shape==='L'){
@@ -338,7 +337,7 @@ function houseBuild(){
  H.updateMatrixWorld(true);
 }
 function prog(k,p){
- if(k===6){if(typeof plotFenceProg==='function')plotFenceProg(p);return;}
+ if(k===6){if(typeof plotFenceProg==='function')plotFenceProg(PACTIVE,p);return;}
  if(k<3){if(typeof siteProg==='function')siteProg(k,p);return;}
  if(k===3)wallProg(p);
  const a=P[k],n=a.length;
@@ -367,19 +366,22 @@ function houseSetInside(on){
  if(houseInside){
   ch.visible=true;
   ch.position.set(H.position.x,H.position.y,H.position.z+0.1);
-  ch.rotation.y=Math.PI;
+  ch.rotation.y=Math.PI+H.rotation.y;
   dist=5.5;pit=.28;
   toast('Vidaus vaizdas: stogas ir priekinė siena paslėpti. Paspausk „Išeiti iš namo“.',3500);
  }else{dist=9;pit=.5;toast('Grįžai į išorinį vaizdą.');}
 }
-function houseNear(){return Math.hypot(ch.position.x-H.position.x,ch.position.z-H.position.z)<10;}
+function houseNear(){return H.visible&&Math.hypot(ch.position.x-H.position.x,ch.position.z-H.position.z)<10;}
 function houseUI(){
  const el=$('housePanel');if(!el)return;
  const bind=(id,key)=>{const e=$(id);if(e)e.value=houseCfg[key];};
  bind('houseShape','shape');bind('doorType','door');bind('windowType','window');bind('roofType','roof');
  bind('wallColor','wallColor');bind('doorColor','doorColor');bind('windowColor','windowColor');bind('roofColor','roofColor');
 }
-function houseChange(key,value){houseCfg[key]=value;houseRefresh();}
+function houseChange(key,value){
+ if(key==='shape'&&typeof plotBeforeShape==='function'&&!plotBeforeShape(value)){houseUI();return;}
+ houseCfg[key]=value;houseRefresh();
+}
 houseBuild();
 
 // Redaktoriaus valdikliai

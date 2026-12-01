@@ -42,7 +42,7 @@ function siteBuild(w,d){
   O.mounds.push(m);
  }
  // Matavimo kuoliukai su oranžine virvele (rodo būsimo namo vietą).
- O.stakes=new T.Group();g.add(O.stakes);
+ O.stakes=new T.Group();O.stakes.visible=false;g.add(O.stakes);   // namo ribas žymi sklypo kuoliukai (plot.js)
  const sx=hw+.9,sz=hd+.9,corners=[[-sx,-sz],[sx,-sz],[sx,sz],[-sx,sz]];
  for(const[x,z]of corners){
   _sBox(O.stakes,.1,1.1,.1,0xb07a3a,x,0,z);
@@ -126,14 +126,14 @@ function siteProg(k,p){
    const f=tr<0?1:tr>1?0:_sClamp(1-(tr-pos)*8,0,1);
    m.visible=f>.02;m.scale.set(f,f,f);
   });
-  O.stakes.visible=p<1;
+  if(typeof plotHMarksVis==='function')plotHMarksVis(p<1);
   // Tikrasis reljefo lyginimas po statytojo žingsniais.
   if(typeof flattenTerrainAt==='function'){
-   const key=H.position.x.toFixed(1)+','+H.position.z.toFixed(1)+','+O.w+','+O.d;
+   const key=H.position.x.toFixed(1)+','+H.position.z.toFixed(1)+','+H.rotation.y.toFixed(3)+','+O.w+','+O.d;
    const total=O.rn*O.nxp,want=Math.floor(p*total+1e-6);
    for(let n=siteFlatCount[key]||0;n<want;n++){
     const row=Math.floor(n/O.nxp),j=n%O.nxp,jj=row%2?O.nxp-1-j:j;
-    flattenTerrainAt(H.position.x-O.pw/2+(jj+.5)*O.pw/O.nxp,H.position.z-O.pd/2+O.rd*(row+.5),2.0,0);
+    const fq=H2W(-O.pw/2+(jj+.5)*O.pw/O.nxp,-O.pd/2+O.rd*(row+.5));flattenTerrainAt(fq[0],fq[1],2.0,0);
     siteFlatCount[key]=n+1;
    }
   }
@@ -164,11 +164,9 @@ function siteProg(k,p){
 }
 
 // Kur statytojas stovi / ką daro, kai stato etapą k su progresu p.
-function siteWork(k,p){
- const O=SITE,hx=H.position.x,hz=H.position.z;
+function _siteWorkL(k,p){
+ const O=SITE,hx=0,hz=0;   // namo vietinė sistema
  if(k===3&&typeof houseWallWork==='function'){const r=houseWallWork(p);if(r)return r;}
- if(k===6&&typeof plotFenceWork==='function'){const r=plotFenceWork(p);if(r)return r;}
- if(k===7&&typeof plotPathWork==='function'){const r=plotPathWork(p);if(r)return r;}
  if(O&&k===0){
   const t=Math.min(O.rn-.0001,p*O.rn),i=Math.floor(t),f=t-i,rev=i%2===1;
   const lx=rev?O.pw/2-f*O.pw:-O.pw/2+f*O.pw,lz=-O.pd/2+O.rd*(i+.5);
@@ -190,6 +188,13 @@ function siteWork(k,p){
   return{x:hx+lx+f.nxo*1.6,z:hz+lz+f.nzo*1.6,fx:hx+lx,fz:hz+lz,tol:1,tool:'shovel',a0:-.9,a1:.4,sp:6};
  }
  return{x:hx,z:hz+5.2,fx:hx,fz:hz,tol:.65,tool:null,a0:-1.6,a1:.7,sp:12};
+}
+
+function siteWork(k,p){
+ if(k===6&&typeof plotFenceWork==='function'){const r=plotFenceWork(p);if(r)return r;}   // jau pasaulio koordinatės
+ if(k===7&&typeof plotPathWork==='function'){const r=plotPathWork(p);if(r)return r;}
+ const r=_siteWorkL(k,p),a=H2W(r.x,r.z),b=H2W(r.fx,r.fz);
+ r.x=a[0];r.z=a[1];r.fx=b[0];r.fz=b[1];return r;
 }
 
 // Įrankiai statytojo rankoje.

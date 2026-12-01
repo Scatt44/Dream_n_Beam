@@ -57,14 +57,7 @@ const clk=new T.Clock();
         const ax=ch.position.x-x,az=ch.position.z-z,q=Math.hypot(ax,az),m=r+.45;
         if(q<m){ch.position.x=x+ax/q*m;ch.position.z=z+az/q*m}
       }
-      if(done[3]){
-        const hx=houseDim.w/2+.4,hz=houseDim.d/2+.4,px=ch.position.x-H.position.x,pz=ch.position.z-H.position.z;
-        if(Math.abs(px)<hx&&Math.abs(pz)<hz){
-          const ex=hx-Math.abs(px),ez=hz-Math.abs(pz);
-          if(ex<ez)ch.position.x=H.position.x+Math.sign(px||1)*hx;
-          else ch.position.z=H.position.z+Math.sign(pz||1)*hz;
-        }
-      }
+      if(typeof plotCollide==='function')plotCollide();
     }
     aR.rotation.x*=.8;
   }
