@@ -1,0 +1,10 @@
+V23 – NAMO PLANAS (pamato forma, durys, langai)
+
+Namas: 🏠 Namas → „📐 Pamato forma, durys, langai“ (arba pasirink formą sąraše: L, T, Kryžiaus +).
+Redaktorius (vaizdas iš viršaus, 0,5 m tinklelis, visi kampai statūs):
+- ▭ Kontūras: tempk kampus (gretimos sienos seka) arba sienas; „✏️ Braižyti kampus“ – bakstelėk kiek nori kampų paeiliui, pirmą tašką bakstelėk – uždarys. Greitos formos: ▭, L, T, +.
+- 🚪 Durys / 🪟 Langai: bakstelėk sieną – pridedi; bakstelėk angą ir tempk – perkeli; 🗑 – šalini. Bent vienos durys privalomos.
+- ✔ Taikyti – namas perstatomas; sienos, frontonai, stogas, poliai, pamatas, takas pritaikomi naujam kontūrui.
+Formą galima keisti tik iki polių darbų pradžios. Jei lyginimas jau baigtas, jis kartojamas.
+Stogas: dvišlaitis / keturšlaitis / plokščias veikia bet kokiai formai. Vidaus režime slepiamos sienos, į kurias žiūri kamera.
+Nauji failai: js/footprint.js, js/plan.js. Pakeisti: house.js, site.js, plot.js, main.js, index.html, css/style.css, sw.js.
