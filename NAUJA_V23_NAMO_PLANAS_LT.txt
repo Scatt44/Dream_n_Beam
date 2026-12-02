@@ -14,3 +14,10 @@ V24 – SIENŲ ETAPO EIGA
 4) klojiniai sienų viršuje (iš išorės ir vidaus) → 5) betoninis žiedas (užima paskutinės plytų eilės aukštį, sienų neaukština) →
 6) frontonų sienose – aukštesni pastoliai ir trikampių mūras → 7) pastoliai ir klojiniai dingsta, lieka žiedas.
 Keturšlaičiam ir plokščiam stogui frontonų (6) nėra. Etapo trukmė pailginta iki 75 s.
+
+V25 – STOGO ETAPAS
+1) Pastoliai aplink namą iki stogo apačios (prie frontonų – antras, aukštesnis lygis) →
+2) murlotai (apačioje, palei sienų viršų) → 3) kraigo sijos (viršuje) →
+4) gegnės kas ~1 m pagal stogo paviršių → 5) horizontalios lentos kas ~0,5 m →
+6) stogo danga dedama iš apačios (karnizo) į viršų. Pabaigoje pastoliai dingsta, karkasas lieka po danga.
+Karkasas generuojamas bet kokiai formai (L, T, +, savo kontūrui) ir visiems stogo tipams. Etapo trukmė – 70 s.
