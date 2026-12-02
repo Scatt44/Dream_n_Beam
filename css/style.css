@@ -103,3 +103,29 @@ body.terr>*:not(canvas):not(#terr){display:none!important}
 #terrOk{flex:1;background:var(--ok);color:#10200f}
 #terr.nosel #terrTabs,#terr.nosel #terrCtx,#terr.nosel #terrDel{display:none}
 #terr.lock #tcPlot,#terr.lock #tcGate,#terr.lock #tcHouse,#terr.lock #terrDel{display:none}
+
+/* V23: Namo planas (pamato formos, durų ir langų redaktorius) */
+#houseShapeInfo{font-size:12px;opacity:.8;margin:2px 0 4px}
+body.plan>*:not(canvas):not(#plan){display:none!important}
+#plan{position:fixed;inset:0;z-index:60;touch-action:none}
+#plan[hidden]{display:none}
+#planCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#planTop{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#planTop>div{flex:1;background:var(--pn);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.35;display:flex;flex-direction:column;gap:2px}
+#planTop b{font-size:16px}#planTop span{opacity:.8}
+#planClose{pointer-events:auto;width:44px;height:44px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:var(--pn);font-size:19px}
+#planZoom{position:absolute;right:10px;top:42%;transform:translateY(-62%);display:flex;flex-direction:column;gap:8px}
+#planZoom button{width:44px;height:44px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:var(--pn);font-size:20px;font-weight:700}
+#planBar{position:absolute;left:0;right:0;bottom:0;background:var(--pn);border-radius:18px 18px 0 0;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;gap:8px}
+#planInfo{font-size:14px;font-weight:700;text-align:center}
+#planTabs{display:flex;gap:6px}
+#planTabs button{flex:1;padding:9px 4px;font-size:13px;font-weight:700;border:1px solid var(--bd);border-radius:10px;background:#2b372f}
+#planTabs button.on{background:#f2b441;color:#2b2208;border-color:#f2b441}
+#planCtx{min-height:40px;display:flex;align-items:center;justify-content:center}
+.pc{display:none;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font-size:13px}
+#plan.m-shape #pcShape,#plan.m-door #pcOpen,#plan.m-win #pcOpen{display:flex}
+#plan.drawing #pcShape{display:none}#plan.drawing #pcDraw{display:flex}
+.pc span{opacity:.8}
+.pc button{min-width:38px;height:36px;border:1px solid var(--bd);border-radius:9px;background:#2b372f;font-size:16px;font-weight:700;padding:0 10px}
+.pc button.wide{font-size:13px}
+#planBtns button{width:100%;padding:13px;font-size:15px;font-weight:700;border:0;border-radius:12px;background:var(--ok);color:#10200f}
