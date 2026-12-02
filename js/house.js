@@ -2,7 +2,7 @@
 'use strict';
 const P=[[],[],[],[],[],[],[],[]], H=new T.Group();
 const houseDim={w:9,d:7};
-let buildLift=0;   // statytojo aukštis ant pastolių (m)
+let buildLift=0,RF=null;   // statytojo aukštis ant pastolių (m)
 H.name='editable-house'; H.position.set(0,0,-12); sc.add(H);
 const houseCfg={shape:'classic',poly:fpPreset('classic'),doors:[],windows:[],door:'wood',window:'large',roof:'gable',
  wallColor:'#b5523b',doorColor:'#70452c',windowColor:'#8fd0ff',roofColor:'#8f382e'};
@@ -196,7 +196,7 @@ function houseWalls(wallH,y,model){
    }
    return iv;
   }):null;
-  return{i:e.i,cx:e.cx,cz:e.cz,rot:e.rot,len,rows:R+extra,ops,allow};
+  return{i:e.i,cx:e.cx,cz:e.cz,rot:e.rot,len,rows:R+extra,ops,allow,top:maxTop};
  });
  const bg=brickGeometry(),mg=new T.BoxGeometry(1,1,1);
  const bmat=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:0});
@@ -218,9 +218,10 @@ function houseWalls(wallH,y,model){
    m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
    houseParts.walls.add(m);
   }
-  const wl={bm,mm,segs,start:HW.total,len:df.len,cx:df.cx,cz:df.cz,rot:df.rot,i:df.i,hide:false,n:cn,base:[0,cn[0],cn[0]+cn[1]],o:[0,0,0],extra:df.rows-R};
+  const wl={bm,mm,segs,start:HW.total,len:df.len,cx:df.cx,cz:df.cz,rot:df.rot,i:df.i,hide:false,n:cn,base:[0,cn[0],cn[0]+cn[1]],o:[0,0,0],extra:df.rows-R,top:df.top};
   HW.walls.push(wl);HW.total+=n;
   houseWallRig(wl,df,rig);
+  houseRoofRig(wl,df,rig);
   segs.forEach((s,i)=>{
    s.m=(s.u0+s.u1)/2;s.l=s.u1-s.u0;s.y=(s.r+.5)*ch;
    _hq.identity();
@@ -341,6 +342,144 @@ function houseWallWork(p){
  return{x:sp.x,z:sp.z,fx:wl.cx+sp.nx*fo+sp.tx*slide,fz:wl.cz+sp.nz*fo+sp.tz*slide,lift,tol:.7,tool,
   a0:k==='P'?-.9:-1.4,a1:k==='P'?.4:.55,sp:k==='P'?6:12,walk:false};
 }
+// Stogo statybos pastoliai (iki stogo apačios): vienas lygis aplink visą namą, antras – prie frontonų.
+function houseRoofRig(wl,df,rig){
+ const{y,R}=rig,len=df.len,g=new T.Group();
+ g.position.set(df.cx,0,df.cz);g.rotation.y=df.rot;g.visible=false;houseParts.walls.add(g);
+ wl.rgrp=g;wl.rs1=[];wl.rs2=[];
+ const bx=(arr,mat,w,h,d,x,by,z)=>{
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,by+h/2,z);m.userData.u=x+len/2;m.visible=false;m.castShadow=false;m.receiveShadow=true;g.add(m);arr.push(m);
+ };
+ const np=Math.max(2,Math.ceil(len/2.4)+1),st=len/(np-1),ns=Math.max(1,Math.ceil(len/1.6)),sl=len/ns;
+ const level=(arr,hp,from)=>{
+  for(let k=0;k<np;k++){const x=-len/2+k*st;bx(arr,rig.steel,.07,hp+1.1-from,.07,x,from,1.55);bx(arr,rig.steel,.05,.05,1.2,x,hp-.14,.95);}
+  for(let k=0;k<ns;k++){
+   const x=-len/2+(k+.5)*sl;
+   bx(arr,rig.wood,sl-.02,.06,1.1,x,hp-.06,.95);
+   bx(arr,rig.steel,sl,.04,.04,x,hp+.55,1.55);bx(arr,rig.steel,sl,.04,.04,x,hp+1.05,1.55);
+  }
+ };
+ level(wl.rs1,rig.hp2,0);
+ if(df.top>.6){wl.rs2h=y+R*rig.ch+Math.min(df.top*.55,1.6);level(wl.rs2,wl.rs2h,rig.hp2+1.1);}
+}
+// Medinis stogo karkasas pagal stogo paviršių: murlotai (apačioje), kraigo sijos (viršuje), gegnės kas ~1 m, lentos kas ~0,5 m.
+function houseRoofFrame(rg,eaveY){
+ const model=rg.model,poly=houseCfg.poly,st=.25,ov=model.ov,bb=fpBBox(poly),Hf=model.H,flat=model.kind==='flat';
+ const base=eaveY+(flat?model.thick:0),inP=(x,z)=>fpSD(poly,x,z)>=-ov+1e-6;
+ // Šlaito kryptis taške: kryptis, kuria stogo aukštis kinta greičiausiai.
+ const fall=(x,z)=>{
+  const h=Hf(x,z);let dx=0,dz=0;
+  for(const q of[-st,st]){
+   if(inP(x+q,z))dx=Math.max(dx,Math.abs(Hf(x+q,z)-h));
+   if(inP(x,z+q))dz=Math.max(dz,Math.abs(Hf(x,z+q)-h));
+  }
+  return dz>=dx-1e-6?'z':'x';
+ };
+ const lines=(dir,sp,want,w,h,yo)=>{
+  const out=[],c0=(dir==='z'?bb.x0:bb.z0)-ov,c1=(dir==='z'?bb.x1:bb.z1)+ov,t0=(dir==='z'?bb.z0:bb.x0)-ov,t1=(dir==='z'?bb.z1:bb.x1)+ov;
+  const pt=(c,u)=>dir==='z'?[c,u]:[u,c];
+  for(let c=Math.ceil(c0/sp-1e-9)*sp;c<=c1+1e-9;c+=sp){
+   let cur=null;
+   for(let t=t0;t<t1-1e-9;t+=st){
+    const a=pt(c,t),b=pt(c,t+st),m=pt(c,t+st/2);
+    if(!(inP(a[0],a[1])&&inP(b[0],b[1])&&fall(m[0],m[1])===want)){cur=null;continue;}
+    const ha=Hf(a[0],a[1]),hb=Hf(b[0],b[1]),sl=(hb-ha)/st;
+    if(cur&&Math.abs(cur.sl-sl)<1e-4){cur.b=b;cur.hb=hb;}
+    else{cur={a,b,ha,hb,sl,w,h,yo};out.push(cur);}
+   }
+  }
+  return out;
+ };
+ // Gegnės: z kryptimi, kur šlaitas leidžiasi išilgai z, ir x kryptimi kitur.
+ const rafters=[...lines('z',1,'z',.06,.15,-.105),...lines('x',1,'x',.06,.15,-.105)];
+ const battens=[...lines('x',.5,'z',.12,.03,-.015),...lines('z',.5,'x',.12,.03,-.015)].sort((a,b)=>(a.ha+a.hb)-(b.ha+b.hb));
+ // Murlotai: palei sienų viršų ten, kur stogas leidžiasi į sieną (ne frontonuose).
+ const plates=[];
+ for(const e of fpEdges(poly)){
+  const N=Math.max(1,Math.ceil(e.len/.05));let u0=-1;
+  for(let k=0;k<=N;k++){
+   const u=k*e.len/N,ok=Hf(e.a[0]+e.tx*u,e.a[1]+e.tz*u)<=.1;
+   if(ok&&u0<0)u0=u;
+   if((!ok||k===N)&&u0>=0){
+    const u1=ok?u:(k-1)*e.len/N;
+    if(u1-u0>.3)plates.push({a:[e.a[0]+e.tx*u0,e.a[1]+e.tz*u0],b:[e.a[0]+e.tx*u1,e.a[1]+e.tz*u1],ha:0,hb:0,w:.15,h:.1,yo:.05,edge:e.i,um:(u0+u1)/2-e.len/2});
+    u0=-1;
+   }
+  }
+ }
+ // Kraigo sijos: lokalūs aukščio maksimumai.
+ const ridge=[],Hn=(x,z)=>inP(x,z)?Hf(x,z):-1e9,eps=1e-4,px=[],pz=[];
+ if(!flat)for(let i=Math.round((bb.x0-ov)/st);i<=Math.round((bb.x1+ov)/st);i++)for(let j=Math.round((bb.z0-ov)/st);j<=Math.round((bb.z1+ov)/st);j++){
+  const x=i*st,z=j*st;if(!inP(x,z))continue;
+  const h=Hf(x,z);if(h<.15)continue;
+  const a=Hn(x-st,z),b=Hn(x+st,z),c=Hn(x,z-st),d=Hn(x,z+st);
+  if(c<h-eps&&d<h-eps&&a<=h+eps&&b<=h+eps&&(a>=h-eps||b>=h-eps))px.push([x,z,h,j,i]);
+  else if(a<h-eps&&b<h-eps&&c<=h+eps&&d<=h+eps&&(c>=h-eps||d>=h-eps))pz.push([x,z,h,i,j]);
+ }
+ const runs=(pts,ix)=>{   // jungia gretimus taškus į sijas
+  pts.sort((p,q)=>p[3]-q[3]||p[4]-q[4]);
+  let cur=null;
+  for(const q of pts){
+   if(cur&&q[3]===cur.line&&q[4]===cur.last+1){cur.last=q[4];cur.b=[q[0],q[1]];cur.hb=q[2];}
+   else{cur={line:q[3],last:q[4],a:[q[0],q[1]],b:[q[0],q[1]],ha:q[2],hb:q[2],w:.08,h:.2,yo:-.1};ridge.push(cur);}
+  }
+ };
+ runs(px,0);runs(pz,1);
+ const bw=new T.BoxGeometry(1,1,1),mat=houseMat('#c8a064',.9),zax=new T.Vector3(0,0,1);
+ const mk=segs=>{
+  const m=new T.InstancedMesh(bw,mat,Math.max(1,segs.length));
+  segs.forEach((q,i)=>{
+   const A=new T.Vector3(q.a[0],base+q.ha+q.yo,q.a[1]),B=new T.Vector3(q.b[0],base+q.hb+q.yo,q.b[1]),d=B.clone().sub(A),L=Math.max(.05,d.length());
+   d.normalize();_hq.setFromUnitVectors(zax,d);
+   m.setMatrixAt(i,_hm.compose(A.clone().add(B).multiplyScalar(.5),_hq,_hs.set(q.w,q.h,L+.02)));
+  });
+  m.count=0;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;houseParts.roof.add(m);return m;
+ };
+ const beams=[...plates,...ridge];
+ const wts=[['S',10],['K',plates.length?8:0],['G',ridge.length?6:0],['R',rafters.length?26:0],['L',battens.length?20:0],['C',30]],sum=wts.reduce((a,b)=>a+b[1],0);
+ let acc=0;const ph=wts.map(([k,w])=>{const a=acc/sum;acc+=w;return{k,a,b:acc/sum};});
+ const roofMesh=new T.Mesh(rg.geo,new T.MeshStandardMaterial({color:lin(houseCfg.roofColor),roughness:.82,metalness:0,side:T.DoubleSide}));
+ roofMesh.position.y=eaveY;roofMesh.castShadow=true;roofMesh.receiveShadow=true;roofMesh.visible=false;houseParts.roof.add(roofMesh);
+ RF={base,eaveY,beam:mk(beams),raft:mk(rafters),bat:mk(battens),plates,ridge,rafters,battens,mesh:roofMesh,cells:rg.cells,ends:rg.ends,ph};
+}
+function roofT(p){const t={};for(const f of RF.ph)t[f.k]=f.b>f.a?cl((p-f.a)/(f.b-f.a),0,1):(p>=f.b-1e-9?1:0);return t;}
+function roofCur(p){let c=RF.ph[0].k;for(const f of RF.ph){if(f.b<=f.a)continue;c=f.k;if(p<f.b)break;}return c;}
+// Stogo etapas: pastoliai → murlotai → kraigo sijos → gegnės → lentos → danga (iš apačios į viršų).
+function roofProg(p){
+ const O=RF;if(!O)return;
+ p=cl(p,0,1);const t=roofT(p),fl=(f,n)=>cl(Math.floor(f*n+1e-9),0,n);
+ wallShow(HW.walls,t.S,'rs1');wallShow(HW.walls.filter(w=>w.rs2.length),t.S,'rs2');
+ O.beam.count=fl(t.K,O.plates.length)+fl(t.G,O.ridge.length);
+ O.raft.count=fl(t.R,O.rafters.length);O.bat.count=fl(t.L,O.battens.length);
+ const nc=O.cells.length,c=fl(t.C,nc);
+ O.mesh.geometry.setDrawRange(0,c?O.ends[c-1]:0);O.mesh.visible=c>0;
+ HW.walls.forEach(wl=>{wl.rgrp.visible=p<1&&p>0;});
+ const r=houseParts.roof;r.userData.b=p>0;r.visible=p>0&&!r.userData.hide;
+}
+// Statytojas: pastoliai nuo žemės, vėliau – ant sienų viršaus ir ant pačio karkaso.
+function houseRoofWork(p){
+ const O=RF;if(!O||!HW)return null;
+ const t=roofT(p),k=roofCur(p),y0=O.eaveY;
+ const on=(q,list,hOf,tool,a0,a1,sp)=>{
+  const n=list.length,j=Math.min(n-1,Math.floor(t[q]*n)),s=list[j],mx=(s.a[0]+s.b[0])/2,mz=(s.a[1]+s.b[1])/2;
+  return{x:mx,z:mz,fx:mx,fz:mz,lift:O.base+hOf(s),tol:.7,tool,a0,a1,sp,walk:false};
+ };
+ if(k==='S'){
+  const nW=HW.walls.length,qq=t.S*nW,j=Math.min(nW-1,Math.floor(qq)),wl=HW.walls[j],slide=(qq-j-.5)*wl.len,sp=wallSpot(wl,2.4,slide,0);
+  if(sp.walk)return{...sp,tool:null};
+  return{x:sp.x,z:sp.z,fx:wl.cx+sp.nx*1.4+sp.tx*slide,fz:wl.cz+sp.nz*1.4+sp.tz*slide,lift:0,tol:.7,tool:null,a0:-1.4,a1:.55,sp:12,walk:false};
+ }
+ if(k==='K'&&O.plates.length){
+  const n=O.plates.length,j=Math.min(n-1,Math.floor(t.K*n)),s=O.plates[j],wl=HW.walls[s.edge],sp=wallSpot(wl,1.15,s.um,HW.hp2);
+  if(sp.walk)return{...sp,tool:null};
+  return{x:sp.x,z:sp.z,fx:wl.cx+sp.tx*s.um,fz:wl.cz+sp.tz*s.um,lift:HW.hp2,tol:.7,tool:null,a0:-1.3,a1:.5,sp:11,walk:false};
+ }
+ if(k==='G'&&O.ridge.length)return on('G',O.ridge,s=>s.ha,null,-1.3,.5,11);
+ if(k==='R'&&O.rafters.length)return on('R',O.rafters,s=>(s.ha+s.hb)/2,null,-1.3,.5,11);
+ if(k==='L'&&O.battens.length)return on('L',O.battens,s=>(s.ha+s.hb)/2,null,-1.3,.5,12);
+ const nc=O.cells.length,c=O.cells[Math.min(nc-1,Math.floor(t.C*nc))];
+ return{x:c.x,z:c.z,fx:c.x,fz:c.z,lift:y0+c.h,tol:.7,tool:null,a0:-1.3,a1:.5,sp:12,walk:false};
+}
 function houseBuild(){
  Object.values(houseParts).forEach(houseClear);P.forEach(a=>a.length=0);
  const poly=houseCfg.poly,bb=fpBBox(poly),wallH=3.05,y=FOUND_H;
@@ -352,16 +491,16 @@ function houseBuild(){
  const rg=fpRoofGeometry(poly,houseCfg.roof);
  houseWalls(wallH,y,rg.model);
  houseDoors();
- const roofMesh=new T.Mesh(rg.geo,new T.MeshStandardMaterial({color:lin(houseCfg.roofColor),roughness:.82,metalness:0,side:T.DoubleSide}));
- roofMesh.position.y=y+wallH;roofMesh.castShadow=true;roofMesh.receiveShadow=true;houseParts.roof.add(roofMesh);
+ houseRoofFrame(rg,y+wallH);
  // Tvora kuriama kartu su sklypu, takas – nuo durų iki įvažiavimo (žr. js/plot.js).
  if(typeof plotBuildPath==='function')plotBuildPath(o=>add(7,houseParts.path,o));
- houseParts.roof.visible=false;houseParts.roof.userData.s=houseParts.roof.scale.clone();P[5].push(houseParts.roof);
+ houseParts.roof.visible=false;
  H.updateMatrixWorld(true);
 }
 function prog(k,p){
  if(k===6){if(typeof plotFenceProg==='function')plotFenceProg(PACTIVE,p);return;}
  if(k<3){if(typeof siteProg==='function')siteProg(k,p);return;}
+ if(k===5){roofProg(p);return;}
  if(k===3)wallProg(p);
  const a=P[k],n=a.length;
  a.forEach((o,i)=>{const l=cl(p*n-i,0,1);o.userData.b=l>0;o.visible=l>0&&!o.userData.hide;o.scale.set(o.userData.s.x,o.userData.s.y*l,o.userData.s.z)});

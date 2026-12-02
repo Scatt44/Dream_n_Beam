@@ -242,6 +242,7 @@ function fpRoofModel(poly,kind){
  return{kind,ov,H,rects:null,thick:flat?.24:.12};
 }
 // Stogo tinklas: kvadratinis tinklelis (0,25 m), kiekvienas langelis dalijamas išilgai lūžio linijos.
+// Langeliai surikiuoti nuo karnizo į kraigą (didėjančiu aukščiu), kad dangą būtų galima dėti iš apačios į viršų (setDrawRange).
 function fpRoofGeometry(poly,kind,rc){
  const M=fpRoofModel(poly,kind),st=.25,ov=M.ov,bb=fpBBox(poly);
  const i0=Math.round((bb.x0-ov)/st),i1=Math.round((bb.x1+ov)/st),j0=Math.round((bb.z0-ov)/st),j1=Math.round((bb.z1+ov)/st);
@@ -250,12 +251,14 @@ function fpRoofGeometry(poly,kind,rc){
  const hv=(i,j)=>{const k=i*100003+j;let v=cache.get(k);if(v===undefined){v=top+M.H(i*st,j*st);cache.set(k,v);}return v;};
  const inc=Array.from({length:nx},()=>Array(nz).fill(false));
  for(let a=0;a<nx;a++)for(let b=0;b<nz;b++)inc[a][b]=fpSD(poly,(i0+a+.5)*st,(j0+b+.5)*st)>=-ov+1e-6;
- const P=[];
- const tri=(a,b,c)=>P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
+ let cur=null;
+ const tri=(a,b,c)=>cur.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
  const V=(i,j)=>[i*st,hv(i,j),j*st];
  const isInc=(a,b)=>a>=0&&b>=0&&a<nx&&b<nz&&inc[a][b];
+ const cells=[];
  for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){
   if(!inc[a][b])continue;
+  cur=[];
   const i=i0+a,j=j0+b,A=V(i,j),B=V(i+1,j),C=V(i+1,j+1),D=V(i,j+1);
   const hc=top+M.H((i+.5)*st,(j+.5)*st),e1=Math.abs((A[1]+C[1])/2-hc),e2=Math.abs((B[1]+D[1])/2-hc);
   if(e1<=e2){tri(A,D,C);tri(A,C,B);}else{tri(A,D,B);tri(B,D,C);}
@@ -265,11 +268,15 @@ function fpRoofGeometry(poly,kind,rc){
   if(!isInc(a,b+1))edge(D,C);
   if(!isInc(a-1,b))edge(A,D);
   if(!isInc(a+1,b))edge(C,B);
+  cells.push({x:(i+.5)*st,z:(j+.5)*st,h:hc,f:cur});
  }
+ cells.sort((p,q)=>(Math.round(p.h*100)-Math.round(q.h*100))||(p.x-q.x)||(p.z-q.z));
+ const P=[],ends=[];
+ for(const c of cells){for(const v of c.f)P.push(v);ends.push(P.length/3);delete c.f;}
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
  g.computeVertexNormals();
- return{geo:g,model:M};
+ return{geo:g,model:M,cells,ends};
 }
 // Sienos viršaus aukštis (virš sienų viršaus), kiek leidžia stogas, taške (x,z) ant sienos linijos.
 function fpWallTop(model,x,z){return model.H(x,z);}
