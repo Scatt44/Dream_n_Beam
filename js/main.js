@@ -16,6 +16,7 @@ const clk=new T.Clock();
     const k=bld.k,wk=siteWork(k,bld.p);
     const dx=wk.x-ch.position.x,dz=wk.z-ch.position.z,d=Math.hypot(dx,dz);
     siteTool(wk.tool);
+    buildLift+=((wk.lift||0)-buildLift)*Math.min(1,dt*5);   // statytojas lipa ant pastolių
     // Histerezė: kai statytojas jau dirba, jis neperšoka tarp "ėjimo" ir "darbo" būsenų (be virpėjimo).
     if(wk.walk)bld.w=false;            // eina aplink namą – darbas laikinai sustoja
     else if(!bld.w&&d<=wk.tol)bld.w=true;
@@ -87,7 +88,7 @@ const clk=new T.Clock();
     eL.rotation.x*=.8;eR.rotation.x*=.8;
   }
 
-  if(typeof terrainHeight==='function'){if(!inCar&&!inDozer)ch.position.y=terrainHeight(ch.position.x,ch.position.z);car.position.y=terrainHeight(car.position.x,car.position.z);if(!inDozer)dozer.position.y=terrainHeight(dozer.position.x,dozer.position.z);}
+  if(typeof terrainHeight==='function'){if(!bld){buildLift*=Math.max(0,1-dt*8);if(buildLift<.01)buildLift=0;}if(!inCar&&!inDozer)ch.position.y=terrainHeight(ch.position.x,ch.position.z)+buildLift;car.position.y=terrainHeight(car.position.x,car.position.z);if(!inDozer)dozer.position.y=terrainHeight(dozer.position.x,dozer.position.z);}
   const tp=inDozer?dozer.position:(inCar?car.position:ch.position),dd=(inCar||inDozer)?dist*1.5:dist;
   if(!inDozer)evUpd();dozerUpdate();envUpd(dt);
   if(houseInside)houseCutaway();

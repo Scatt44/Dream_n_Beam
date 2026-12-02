@@ -2,6 +2,7 @@
 'use strict';
 const P=[[],[],[],[],[],[],[],[]], H=new T.Group();
 const houseDim={w:9,d:7};
+let buildLift=0;   // statytojo aukštis ant pastolių (m)
 H.name='editable-house'; H.position.set(0,0,-12); sc.add(H);
 const houseCfg={shape:'classic',poly:fpPreset('classic'),doors:[],windows:[],door:'wood',window:'large',roof:'gable',
  wallColor:'#b5523b',doorColor:'#70452c',windowColor:'#8fd0ff',roofColor:'#8f382e'};
@@ -133,6 +134,7 @@ function brickGeometry(){
 function wallLayout(df,R){
  const segs=[],len=df.len,L2=len/2,n=Math.max(2,Math.round(len/BRICK.pitch)),pw=len/n;
  for(let r=0;r<df.rows;r++){
+  if(r===R-1)continue;   // paskutinės plytų eilės vietą užima betoninis žiedas
   const iv=(r<R||!df.allow)?[[-L2,L2]]:df.allow(r);
   if(!iv.length)break;
   const edges=[];
@@ -201,17 +203,24 @@ function houseWalls(wallH,y,model){
  const mmat=houseMat('#cfc6b3',1);
  let seed=4242;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
  const base=new T.Color(houseCfg.wallColor),col=new T.Color();
- HW={walls:[],total:0,A,ch,y,R};
+ const hp1=y+wd.sill*ch,hp2=y+R*ch-.35;
+ const rig={y,R,ch,BT,hp1,hp2,steel:houseMat('#8a929a',.5),wood:houseMat('#c9a066',.9),form:houseMat('#b5844a',.9),rmat:houseMat(0x6a6964,1)};
+ HW={walls:[],total:0,A,ch,y,R,hp1,hp2,rmat:rig.rmat};
  for(const df of defs){
-  const segs=wallLayout(df,R),n=segs.length;
+  const segs=wallLayout(df,R);
+  // Etapai: 0 – iki lango apačios, 1 – nuo pastolių iki žiedo, 2 – frontonų trikampiai virš žiedo.
+  segs.forEach(q=>{q.ph=q.r<wd.sill?0:(q.r<R-1?1:2);});
+  segs.sort((a,b)=>a.ph-b.ph);
+  const n=segs.length,cn=[0,1,2].map(q=>segs.filter(z=>z.ph===q).length);
   const bm=new T.InstancedMesh(bg,bmat,Math.max(1,n)),mm=new T.InstancedMesh(mg,mmat,Math.max(1,n));
   for(const m of [bm,mm]){
    m.position.set(df.cx,y,df.cz);m.rotation.y=df.rot;
    m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
    houseParts.walls.add(m);
   }
-  const wl={bm,mm,segs,start:HW.total,len:df.len,cx:df.cx,cz:df.cz,rot:df.rot,i:df.i,hide:false};
+  const wl={bm,mm,segs,start:HW.total,len:df.len,cx:df.cx,cz:df.cz,rot:df.rot,i:df.i,hide:false,n:cn,base:[0,cn[0],cn[0]+cn[1]],o:[0,0,0],extra:df.rows-R};
   HW.walls.push(wl);HW.total+=n;
+  houseWallRig(wl,df,rig);
   segs.forEach((s,i)=>{
    s.m=(s.u0+s.u1)/2;s.l=s.u1-s.u0;s.y=(s.r+.5)*ch;
    _hq.identity();
@@ -225,39 +234,112 @@ function houseWalls(wallH,y,model){
   const tx=Math.cos(df.rot),tz=-Math.sin(df.rot);
   for(const o of df.ops)if(o.win)houseWindow(houseParts.windows,df.cx+tx*o.u,wd.yc,df.cz+tz*o.u,df.rot,wd.wide,wd.high,df.i);
  }
+ // Etapų pradžios kiekvienoje sienoje ir progreso skaidymas į fazes.
+ HW.tot=[0,0,0];
+ for(let q=0;q<3;q++){let a=0;for(const wl of HW.walls){wl.o[q]=a;a+=wl.n[q];}HW.tot[q]=a;}
+ const hasE=HW.tot[2]>0,wt=[['A',26],['B',8],['C',36],['F',6],['P',10],['S',hasE?3:0],['E',hasE?11:0]],sum=wt.reduce((a,b)=>a+b[1],0);
+ let acc=0;HW.ph=wt.map(([k,w])=>{const a=acc/sum;acc+=w;return{k,a,b:acc/sum};});
 }
-// Progresas 0..1: plytos atsiranda po vieną (krenta iš viršaus), skiedinys užpildo siūles.
+// Pastoliai (2 lygiai), klojiniai sienų viršuje ir betoninis žiedas vienai sienai (statomi pagal progresą, žr. wallProg).
+function houseWallRig(wl,df,rig){
+ const{y,R,ch,BT,hp1,hp2}=rig,len=df.len,g=new T.Group();
+ g.position.set(df.cx,0,df.cz);g.rotation.y=df.rot;houseParts.walls.add(g);
+ wl.grp=g;wl.sc1=[];wl.sc2=[];wl.fw=[];
+ const bx=(arr,mat,w,h,d,x,by,z)=>{
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,by+h/2,z);m.userData.u=x+len/2;m.visible=false;m.castShadow=false;m.receiveShadow=true;g.add(m);arr.push(m);
+ };
+ const np=Math.max(2,Math.ceil(len/2.4)+1),st=len/(np-1),ns=Math.max(1,Math.ceil(len/1.6)),sl=len/ns;
+ const level=(arr,hp,from)=>{
+  for(let k=0;k<np;k++){const x=-len/2+k*st;bx(arr,rig.steel,.07,hp+1.1-from,.07,x,from,1.55);bx(arr,rig.steel,.05,.05,1.2,x,hp-.14,.95);}
+  for(let k=0;k<ns;k++){
+   const x=-len/2+(k+.5)*sl;
+   bx(arr,rig.wood,sl-.02,.06,1.1,x,hp-.06,.95);
+   bx(arr,rig.steel,sl,.04,.04,x,hp+.55,1.55);bx(arr,rig.steel,sl,.04,.04,x,hp+1.05,1.55);
+  }
+ };
+ level(wl.sc1,hp1,0);
+ if(wl.extra>0)level(wl.sc2,hp2,hp1+1.1);
+ // Klojiniai iš išorės ir vidaus aplink paskutinės eilės aukštį.
+ const rt=BT+.03,fy=y+(R-1)*ch,nf=Math.max(1,Math.ceil(len/2)),fl=len/nf;
+ for(let k=0;k<nf;k++){
+  const x=-len/2+(k+.5)*fl;
+  bx(wl.fw,rig.form,fl+.02,ch+.1,.04,x,fy-.03,rt/2+.03);
+  bx(wl.fw,rig.form,fl+.02,ch+.1,.04,x,fy-.03,-(rt/2+.03));
+ }
+ for(let k=0;k<=nf;k++)bx(wl.fw,rig.form,.05,.05,rt+.3,-len/2+k*fl,y+R*ch+.02,0);
+ const geo=new T.BoxGeometry(len,ch,rt);geo.translate(len/2,ch/2,0);
+ const ring=new T.Mesh(geo,rig.rmat);
+ ring.position.set(df.cx-Math.cos(df.rot)*len/2,fy,df.cz+Math.sin(df.rot)*len/2);ring.rotation.y=df.rot;
+ ring.castShadow=ring.receiveShadow=true;ring.visible=false;ring.scale.x=.001;ring.userData.b=false;
+ houseParts.walls.add(ring);wl.ring=ring;
+}
+// Statybos fazės (HW.ph): A – sienos iki lango apačios, B – pastoliai, C – mūras iki žiedo, F – klojiniai,
+// P – žiedo betonavimas, S – aukštesni pastoliai frontonams, E – frontonų trikampiai. Pabaigoje pastoliai ir klojiniai dingsta.
+function wallT(p){const t={};for(const f of HW.ph)t[f.k]=f.b>f.a?cl((p-f.a)/(f.b-f.a),0,1):(p>=f.b-1e-9?1:0);return t;}
+function wallCur(p){let c=HW.ph[0].k;for(const f of HW.ph){if(f.b<=f.a)continue;c=f.k;if(p<f.b)break;}return c;}
+function wallShow(list,t,key){
+ const n=list.length;
+ list.forEach((wl,j)=>{const f=cl(t*n-j,0,1);for(const m of wl[key])m.visible=f>0&&m.userData.u<=f*wl.len+1e-6;});
+}
 function wallProg(p){
  const O=HW;if(!O)return;
- const n=cl(p,0,1)*(O.total+O.A);
+ p=cl(p,0,1);const T2=wallT(p),A=O.A,nn=['A','C','E'].map((k,q)=>T2[k]*(O.tot[q]+A));
  for(const wl of O.walls){
-  const loc=n-wl.start,len=wl.segs.length;
-  const cnt=cl(Math.ceil(loc-1e-9),0,len);
-  wl.bm.count=cnt;
-  wl.mm.count=cl(Math.floor(loc-O.A*.6),0,len);
-  for(let i=Math.max(0,cnt-O.A-3);i<cnt;i++)wallPlace(wl,i,cl((loc-i)/O.A,0,1));
-  wl.bm.instanceMatrix.needsUpdate=true;
+  let cnt=0,mc=0;
+  for(let q=0;q<3;q++){
+   const loc=nn[q]-wl.o[q],len=wl.n[q],c=cl(Math.ceil(loc-1e-9),0,len);
+   cnt+=c;mc+=cl(Math.floor(loc-A*.6),0,len);
+   for(let i=Math.max(0,c-A-3);i<c;i++)wallPlace(wl,wl.base[q]+i,cl((loc-i)/A,0,1));
+  }
+  wl.bm.count=cnt;wl.mm.count=mc;wl.bm.instanceMatrix.needsUpdate=true;wl.mm.instanceMatrix.needsUpdate=true;
+ }
+ const nW=O.walls.length,gab=O.walls.filter(w=>w.extra>0);
+ wallShow(O.walls,T2.B,'sc1');wallShow(O.walls,T2.F,'fw');wallShow(gab,T2.S,'sc2');
+ O.rmat.color.copy(lin(0x6a6964)).lerp(lin(0xb0aea4),cl(T2.P*1.4-.2,0,1));
+ O.walls.forEach((wl,j)=>{
+  const f=cl(T2.P*nW-j,0,1);
+  wl.ring.scale.x=Math.max(.001,f);wl.ring.userData.b=f>0;wl.ring.visible=f>0&&!wl.hide;
+  wl.grp.visible=p<1;
+ });
+ if(typeof SITE!=='undefined'&&SITE&&SITE.mixer){
+  const on=p<1&&T2.F>0&&T2.P<1;SITE.mixer.visible=on;if(on&&SITE.drum)SITE.drum.rotation.y=T2.P*70;
  }
 }
-// Kur stovi statytojas ir į kurią plytą žiūri (naudoja site.js -> siteWork).
+// Statytojo vieta prie sienos: apeina sienos galą, jei yra kitoje pusėje; off – atstumas nuo sienos, lift – aukštis (pastoliai).
+function wallSpot(wl,off,slide,lift){
+ const tx=Math.cos(wl.rot),tz=-Math.sin(wl.rot),nx=Math.sin(wl.rot),nz=Math.cos(wl.rot);
+ const sx=wl.cx+nx*off+tx*slide,sz=wl.cz+nz*off+tz*slide;
+ const[bx,bz]=W2H(ch.position.x,ch.position.z),out=(bx-wl.cx)*nx+(bz-wl.cz)*nz;
+ if(out<off*.43&&Math.hypot(bx-sx,bz-sz)>2.4){
+  const sg=((bx-wl.cx)*tx+(bz-wl.cz)*tz)>=0?1:-1,e=wl.len/2+off+.3;
+  return{walk:true,x:wl.cx+nx*(off+.2)+tx*sg*e,z:wl.cz+nz*(off+.2)+tz*sg*e,fx:wl.cx,fz:wl.cz,lift,tol:.5,tool:null,a0:-.4,a1:.1,sp:6};
+ }
+ return{walk:false,x:sx,z:sz,tx,tz,nx,nz,lift};
+}
+// Kur stovi statytojas ir ką daro (naudoja site.js -> siteWork); koordinatės namo vietinėje sistemoje, lift – aukštis virš žemės.
 function houseWallWork(p){
  const O=HW;if(!O||!O.total)return null;
- const n=cl(p,0,1)*(O.total+O.A),idx=cl(Math.floor(n),0,O.total-1);
- let wl=O.walls[0];
- for(const q of O.walls)if(idx>=q.start&&idx<q.start+q.segs.length)wl=q;
- const li=idx-wl.start,s=wl.segs[li],hx=0,hz=0;   // koordinatės namo vietinėje sistemoje (į pasaulio – siteWork)
- const tx=Math.cos(wl.rot),tz=-Math.sin(wl.rot),nx=Math.sin(wl.rot),nz=Math.cos(wl.rot);
- const slide=Math.sin(li/Math.max(1,wl.segs.length)*Math.PI*3)*wl.len*.18;
- const sx=wl.cx+nx*2.1+tx*slide,sz=wl.cz+nz*2.1+tz*slide;
- const[bx,bz]=W2H(ch.position.x,ch.position.z);
- const out=(bx-wl.cx)*nx+(bz-wl.cz)*nz;
- // Jei statytojas kitoje sienos pusėje – pirmiausia apeina sienos galą, o ne eina per sieną.
- if(out<.9&&Math.hypot(bx-sx,bz-sz)>2.4){
-  const sg=((bx-wl.cx)*tx+(bz-wl.cz)*tz)>=0?1:-1,e=wl.len/2+2.4;
-  return{x:hx+wl.cx+nx*2.3+tx*sg*e,z:hz+wl.cz+nz*2.3+tz*sg*e,fx:hx+wl.cx,fz:hz+wl.cz,tol:.5,tool:'trowel',a0:-.4,a1:.1,sp:6,walk:true};
+ const T2=wallT(p),k=wallCur(p);
+ if(k==='A'||k==='C'||k==='E'){
+  const q=k==='A'?0:k==='C'?1:2,tot=O.tot[q];
+  if(!tot)return null;
+  const idx=cl(Math.floor(T2[k]*(tot+O.A)),0,tot-1);
+  let wl=O.walls.find(w=>w.n[q]&&idx>=w.o[q]&&idx<w.o[q]+w.n[q])||O.walls.find(w=>w.n[q]);
+  const li=cl(idx-wl.o[q],0,wl.n[q]-1),s=wl.segs[wl.base[q]+li];
+  const lift=q===0?0:q===1?O.hp1:O.hp2,slide=Math.sin(li/Math.max(1,wl.n[q])*Math.PI*3)*wl.len*.18;
+  const sp=wallSpot(wl,q?1.15:2.1,slide,lift);
+  if(sp.walk)return{...sp,tool:'trowel'};
+  return{x:sp.x,z:sp.z,fx:wl.cx+sp.tx*s.m,fz:wl.cz+sp.tz*s.m,lift,tol:1,tool:'trowel',a0:-1.0-.5*(s.r/O.R),a1:.35,sp:11,walk:false};
  }
- return{x:hx+sx,z:hz+sz,fx:hx+wl.cx+tx*s.m,fz:hz+wl.cz+tz*s.m,tol:1,tool:'trowel',
-  a0:-1.0-.5*(s.r/O.R),a1:.35,sp:11,walk:false};
+ const list=k==='S'?O.walls.filter(w=>w.extra>0):O.walls;
+ if(!list.length)return null;
+ const nW=list.length,qq=T2[k]*nW,j=Math.min(nW-1,Math.floor(qq)),f=qq-j,wl=list[j],slide=(f-.5)*wl.len;
+ const lift=k==='B'?0:O.hp1,tool=k==='P'?'shovel':null;
+ const sp=wallSpot(wl,k==='B'?2.4:1.15,slide,lift);
+ if(sp.walk)return{...sp,tool};
+ const fo=k==='B'||k==='S'?1.4:0;
+ return{x:sp.x,z:sp.z,fx:wl.cx+sp.nx*fo+sp.tx*slide,fz:wl.cz+sp.nz*fo+sp.tz*slide,lift,tol:.7,tool,
+  a0:k==='P'?-.9:-1.4,a1:k==='P'?.4:.55,sp:k==='P'?6:12,walk:false};
 }
 function houseBuild(){
  Object.values(houseParts).forEach(houseClear);P.forEach(a=>a.length=0);
@@ -296,7 +378,7 @@ function houseCutaway(){
  const l=W2H(cam.position.x,cam.position.z);
  HW.walls.forEach(wl=>{
   const hide=(l[0]-wl.cx)*Math.sin(wl.rot)+(l[1]-wl.cz)*Math.cos(wl.rot)>.05;
-  wl.bm.visible=wl.mm.visible=!hide;wl.hide=hide;
+  wl.bm.visible=wl.mm.visible=!hide;wl.hide=hide;wl.ring.visible=!!wl.ring.userData.b&&!hide;
  });
  for(const grp of [houseParts.windows,houseParts.doors])grp.children.forEach(o=>{
   const wl=HW.walls[o.userData.wall],h=!!(wl&&wl.hide);
@@ -305,7 +387,7 @@ function houseCutaway(){
 }
 function houseUncut(){
  houseParts.roof.userData.hide=false;houseParts.roof.visible=!!houseParts.roof.userData.b;
- if(HW)HW.walls.forEach(wl=>{wl.bm.visible=wl.mm.visible=true;wl.hide=false;});
+ if(HW)HW.walls.forEach(wl=>{wl.bm.visible=wl.mm.visible=true;wl.hide=false;wl.ring.visible=!!wl.ring.userData.b;});
  for(const grp of [houseParts.windows,houseParts.doors])grp.children.forEach(o=>{o.userData.hide=false;o.visible=!!o.userData.b;});
 }
 function houseSetInside(on){
