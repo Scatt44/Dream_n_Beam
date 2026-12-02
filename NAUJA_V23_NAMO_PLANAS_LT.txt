@@ -8,3 +8,9 @@ Redaktorius (vaizdas iš viršaus, 0,5 m tinklelis, visi kampai statūs):
 Formą galima keisti tik iki polių darbų pradžios. Jei lyginimas jau baigtas, jis kartojamas.
 Stogas: dvišlaitis / keturšlaitis / plokščias veikia bet kokiai formai. Vidaus režime slepiamos sienos, į kurias žiūri kamera.
 Nauji failai: js/footprint.js, js/plan.js. Pakeisti: house.js, site.js, plot.js, main.js, index.html, css/style.css, sw.js.
+
+V24 – SIENŲ ETAPO EIGA
+1) Visos sienos iki lango apačios → 2) pastoliai aplink namą (lango apačios aukštyje) → 3) statytojas užlipa ir mūrija iki paskutinės eilės →
+4) klojiniai sienų viršuje (iš išorės ir vidaus) → 5) betoninis žiedas (užima paskutinės plytų eilės aukštį, sienų neaukština) →
+6) frontonų sienose – aukštesni pastoliai ir trikampių mūras → 7) pastoliai ir klojiniai dingsta, lieka žiedas.
+Keturšlaičiam ir plokščiam stogui frontonų (6) nėra. Etapo trukmė pailginta iki 75 s.

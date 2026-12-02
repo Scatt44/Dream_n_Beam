@@ -1,7 +1,7 @@
 // Saugus vietinių žaidimo failų talpinimas.
 // Kryžminės kilmės užklausos (pvz., CDN bibliotekos) nekaupiamos ir neperimamos.
 'use strict';
-const CACHE = 'namas-secure-v48-namo-planas';
+const CACHE = 'namas-secure-v49-sienu-etapai';
 const CORE = [
   './', 'index.html', 'css/style.css', 'manifest.json', 'js/boot.js',
   'js/core.js', 'js/footprint.js', 'js/plan.js', 'js/world.js', 'js/nature.js', 'js/house.js', 'js/character.js', 'js/input.js',
