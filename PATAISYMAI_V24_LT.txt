@@ -1,0 +1,20 @@
+V24 – KLOJINIŲ NUĖMIMAS PRIEŠ FRONTONUS
+
+Sienų statybos eiga dabar:
+A – mūras iki lango apačios
+B – pastoliai
+C – mūras iki žiedo
+F – klojinių montavimas
+P – žiedo betonavimas
+D – KLOJINIŲ NUĖMIMAS (nauja fazė, klojiniai nuimami sienas po sienos)
+S – aukštesni pastoliai frontonams
+E – frontonų trikampių mūrijimas
+
+Pakeista: js/house.js (fazės, wallShow), js/build.js (aprašas), index.html ir sw.js (talpyklos versija).
+Jei telefone matote seną versiją – uždarykite skirtuką ir atidarykite iš naujo.
+
+Langų etapas: statytojas dabar eina prie to lango (ar durų), kuris šiuo metu dedamas, ir dirba prie jo (js/house.js houseWindowWork, js/site.js).
+
+Kameros zoom: kairėje virš lazdelės yra 📷 su mygtukais − ir + (laikant nuspaustą kartoja). Dviem pirštais suglaudžiant ar praplečiant taip pat keičiamas atstumas. Atstumo ribos: 2,5–30 (js/input.js, css/style.css, index.html).
+
+Stogas: statytojas nebevaikšto ore ant karkaso. Kraigo sijas, gegnes, lentas ir dangą jis montuoja stovėdamas tik ant pastolių (apatinio ar aukštesnio lygio) prie artimiausios sienos (js/house.js roofScaffoldSpot).
