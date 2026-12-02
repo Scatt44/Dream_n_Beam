@@ -174,6 +174,7 @@ function siteProg(k,p){
 function _siteWorkL(k,p){
  const O=SITE,hx=0,hz=0;   // namo vietinė sistema
  if(k===3&&typeof houseWallWork==='function'){const r=houseWallWork(p);if(r)return r;}
+ if(k===4&&typeof houseWindowWork==='function'){const r=houseWindowWork(p);if(r)return r;}
  if(k===5&&typeof houseRoofWork==='function'){const r=houseRoofWork(p);if(r)return r;}
  if(O&&k===0){
   const t=Math.min(O.rn-.0001,p*O.rn),i=Math.floor(t),f=t-i,rev=i%2===1,rw=O.rows[i],rl=rw.xb-rw.xa;

@@ -238,7 +238,7 @@ function houseWalls(wallH,y,model){
  // Etapų pradžios kiekvienoje sienoje ir progreso skaidymas į fazes.
  HW.tot=[0,0,0];
  for(let q=0;q<3;q++){let a=0;for(const wl of HW.walls){wl.o[q]=a;a+=wl.n[q];}HW.tot[q]=a;}
- const hasE=HW.tot[2]>0,wt=[['A',26],['B',8],['C',36],['F',6],['P',10],['S',hasE?3:0],['E',hasE?11:0]],sum=wt.reduce((a,b)=>a+b[1],0);
+ const hasE=HW.tot[2]>0,wt=[['A',26],['B',8],['C',36],['F',6],['P',10],['D',5],['S',hasE?3:0],['E',hasE?11:0]],sum=wt.reduce((a,b)=>a+b[1],0);
  let acc=0;HW.ph=wt.map(([k,w])=>{const a=acc/sum;acc+=w;return{k,a,b:acc/sum};});
 }
 // Pastoliai (2 lygiai), klojiniai sienų viršuje ir betoninis žiedas vienai sienai (statomi pagal progresą, žr. wallProg).
@@ -275,12 +275,15 @@ function houseWallRig(wl,df,rig){
  houseParts.walls.add(ring);wl.ring=ring;
 }
 // Statybos fazės (HW.ph): A – sienos iki lango apačios, B – pastoliai, C – mūras iki žiedo, F – klojiniai,
-// P – žiedo betonavimas, S – aukštesni pastoliai frontonams, E – frontonų trikampiai. Pabaigoje pastoliai ir klojiniai dingsta.
+// P – žiedo betonavimas, D – klojinių nuėmimas (sustingus betonui), S – aukštesni pastoliai frontonams, E – frontonų trikampiai. Pabaigoje pastoliai ir klojiniai dingsta.
 function wallT(p){const t={};for(const f of HW.ph)t[f.k]=f.b>f.a?cl((p-f.a)/(f.b-f.a),0,1):(p>=f.b-1e-9?1:0);return t;}
 function wallCur(p){let c=HW.ph[0].k;for(const f of HW.ph){if(f.b<=f.a)continue;c=f.k;if(p<f.b)break;}return c;}
-function wallShow(list,t,key){
+function wallShow(list,t,key,rem){
  const n=list.length;
- list.forEach((wl,j)=>{const f=cl(t*n-j,0,1);for(const m of wl[key])m.visible=f>0&&m.userData.u<=f*wl.len+1e-6;});
+ list.forEach((wl,j)=>{
+  const f=cl(t*n-j,0,1),r=rem===undefined?0:cl(rem*n-j,0,1);
+  for(const m of wl[key])m.visible=f>0&&r<1&&m.userData.u<=f*wl.len+1e-6&&(r<=0||m.userData.u>r*wl.len+1e-6);
+ });
 }
 function wallProg(p){
  const O=HW;if(!O)return;
@@ -295,7 +298,7 @@ function wallProg(p){
   wl.bm.count=cnt;wl.mm.count=mc;wl.bm.instanceMatrix.needsUpdate=true;wl.mm.instanceMatrix.needsUpdate=true;
  }
  const nW=O.walls.length,gab=O.walls.filter(w=>w.extra>0);
- wallShow(O.walls,T2.B,'sc1');wallShow(O.walls,T2.F,'fw');wallShow(gab,T2.S,'sc2');
+ wallShow(O.walls,T2.B,'sc1');wallShow(O.walls,T2.F,'fw',T2.D);   // klojiniai statomi (F) ir nuimami (D) prieš frontonų mūrijimąwallShow(gab,T2.S,'sc2');
  O.rmat.color.copy(lin(0x6a6964)).lerp(lin(0xb0aea4),cl(T2.P*1.4-.2,0,1));
  O.walls.forEach((wl,j)=>{
   const f=cl(T2.P*nW-j,0,1);
@@ -341,6 +344,19 @@ function houseWallWork(p){
  const fo=k==='B'||k==='S'?1.4:0;
  return{x:sp.x,z:sp.z,fx:wl.cx+sp.nx*fo+sp.tx*slide,fz:wl.cz+sp.nz*fo+sp.tz*slide,lift,tol:.7,tool,
   a0:k==='P'?-.9:-1.4,a1:k==='P'?.4:.55,sp:k==='P'?6:12,walk:false};
+}
+// Langų (ir durų) etapas: statytojas eina prie to lango, kuris šiuo metu dedamas (P[4] elementai statomi paeiliui).
+function houseWindowWork(p){
+ const a=P[4],n=a.length;
+ if(!n||!HW)return null;
+ const i=cl(Math.floor(cl(p,0,1)*n),0,n-1),g=a[i],isDoor=g.position.y<.5;
+ const wl=HW.walls.find(w=>w.i===g.userData.wall);
+ if(!wl)return null;
+ const tx=Math.cos(wl.rot),tz=-Math.sin(wl.rot);
+ const slide=(g.position.x-wl.cx)*tx+(g.position.z-wl.cz)*tz;   // lango vieta palei sieną
+ const sp=wallSpot(wl,1.25,slide,0);
+ if(sp.walk)return{...sp,tool:null};
+ return{x:sp.x,z:sp.z,fx:g.position.x,fz:g.position.z,lift:0,tol:.55,tool:isDoor?null:'trowel',a0:-1.0,a1:.4,sp:9,walk:false};
 }
 // Stogo statybos pastoliai (iki stogo apačios): vienas lygis aplink visą namą, antras – prie frontonų.
 function houseRoofRig(wl,df,rig){
@@ -456,13 +472,33 @@ function roofProg(p){
  HW.walls.forEach(wl=>{wl.rgrp.visible=p<1&&p>0;});
  const r=houseParts.roof;r.userData.b=p>0;r.visible=p>0&&!r.userData.hide;
 }
-// Statytojas: pastoliai nuo žemės, vėliau – ant sienų viršaus ir ant pačio karkaso.
+// Stovėjimo vieta ant pastolių taikiniui (x,z – namo vietinė sistema, h – taikinio aukštis virš sienų viršaus):
+// parenkama artimiausia siena ir pastolių lygis (apatinis arba aukštesnis frontonų); statytojas niekada nestovi ore.
+function roofScaffoldSpot(tx0,tz0,h,tool,a0,a1,spd){
+ const O=RF,ty=O.base+h;
+ let best=null;
+ for(const wl of HW.walls){
+  const tx=Math.cos(wl.rot),tz=-Math.sin(wl.rot),nx=Math.sin(wl.rot),nz=Math.cos(wl.rot);
+  const slide=cl((tx0-wl.cx)*tx+(tz0-wl.cz)*tz,-wl.len/2+.35,wl.len/2-.35);
+  const sx=wl.cx+nx*.95+tx*slide,sz=wl.cz+nz*.95+tz*slide;
+  const lv=[HW.hp2];if(wl.rs2h!==undefined&&wl.rs2.length)lv.push(wl.rs2h);
+  for(const lift of lv){
+   const sc=Math.hypot(tx0-sx,tz0-sz)+.6*Math.abs(ty-lift);
+   if(!best||sc<best.sc)best={sc,wl,slide,lift};
+  }
+ }
+ if(!best)return null;
+ const{wl,slide,lift}=best,sp=wallSpot(wl,.95,slide,lift);
+ if(sp.walk)return{...sp,tool:null};
+ return{x:sp.x,z:sp.z,fx:tx0,fz:tz0,lift,tol:.7,tool,a0,a1,sp:spd,walk:false};
+}
+// Statytojas: pastoliai nuo žemės, vėliau – tik ant pastolių (apatinio ar aukštesnio lygio) prie artimiausios sienos.
 function houseRoofWork(p){
  const O=RF;if(!O||!HW)return null;
  const t=roofT(p),k=roofCur(p),y0=O.eaveY;
  const on=(q,list,hOf,tool,a0,a1,sp)=>{
   const n=list.length,j=Math.min(n-1,Math.floor(t[q]*n)),s=list[j],mx=(s.a[0]+s.b[0])/2,mz=(s.a[1]+s.b[1])/2;
-  return{x:mx,z:mz,fx:mx,fz:mz,lift:O.base+hOf(s),tol:.7,tool,a0,a1,sp,walk:false};
+  return roofScaffoldSpot(mx,mz,hOf(s),tool,a0,a1,sp);
  };
  if(k==='S'){
   const nW=HW.walls.length,qq=t.S*nW,j=Math.min(nW-1,Math.floor(qq)),wl=HW.walls[j],slide=(qq-j-.5)*wl.len,sp=wallSpot(wl,2.4,slide,0);
@@ -478,7 +514,7 @@ function houseRoofWork(p){
  if(k==='R'&&O.rafters.length)return on('R',O.rafters,s=>(s.ha+s.hb)/2,null,-1.3,.5,11);
  if(k==='L'&&O.battens.length)return on('L',O.battens,s=>(s.ha+s.hb)/2,null,-1.3,.5,12);
  const nc=O.cells.length,c=O.cells[Math.min(nc-1,Math.floor(t.C*nc))];
- return{x:c.x,z:c.z,fx:c.x,fz:c.z,lift:y0+c.h,tol:.7,tool:null,a0:-1.3,a1:.5,sp:12,walk:false};
+ return roofScaffoldSpot(c.x,c.z,c.h,null,-1.3,.5,12);
 }
 function houseBuild(){
  Object.values(houseParts).forEach(houseClear);P.forEach(a=>a.length=0);
