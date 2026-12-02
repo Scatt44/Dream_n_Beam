@@ -5,6 +5,7 @@ const clk=new T.Clock();
 (function loop(){
   requestAnimationFrame(loop);
   const dt=Math.min(clk.getDelta(),.05);
+  if(typeof planActive!=='undefined'&&planActive)return;   // Namo plano redaktorius (2D)
   if(typeof terrFrame==='function'&&terrFrame(dt))return;   // Teritorijų žemėlapis (vaizdas iš viršaus)
   tmr+=dt;
   let moving=false,sp=0,running=!!(keys.ShiftLeft||keys.ShiftRight);
@@ -48,7 +49,7 @@ const clk=new T.Clock();
       if(l>1){ix/=l;iy/=l}
       const mx=Math.cos(yaw)*ix+Math.sin(yaw)*iy;
       const mz=-Math.sin(yaw)*ix+Math.cos(yaw)*iy;
-      const speed=running?9:6;
+      const speed=running?9:6,ppx=ch.position.x,ppz=ch.position.z;
       ch.position.x=cl(ch.position.x+mx*speed*dt,-70,70);
       ch.position.z=cl(ch.position.z+mz*speed*dt,-70,70);
       ch.rotation.y=Math.atan2(mx,mz);
@@ -57,7 +58,8 @@ const clk=new T.Clock();
         const ax=ch.position.x-x,az=ch.position.z-z,q=Math.hypot(ax,az),m=r+.45;
         if(q<m){ch.position.x=x+ax/q*m;ch.position.z=z+az/q*m}
       }
-      if(typeof plotCollide==='function')plotCollide();
+      if(houseInside){if(typeof houseInsideClamp==='function')houseInsideClamp(ppx,ppz);}
+      else if(typeof plotCollide==='function')plotCollide();
     }
     aR.rotation.x*=.8;
   }
@@ -88,6 +90,7 @@ const clk=new T.Clock();
   if(typeof terrainHeight==='function'){if(!inCar&&!inDozer)ch.position.y=terrainHeight(ch.position.x,ch.position.z);car.position.y=terrainHeight(car.position.x,car.position.z);if(!inDozer)dozer.position.y=terrainHeight(dozer.position.x,dozer.position.z);}
   const tp=inDozer?dozer.position:(inCar?car.position:ch.position),dd=(inCar||inDozer)?dist*1.5:dist;
   if(!inDozer)evUpd();dozerUpdate();envUpd(dt);
+  if(houseInside)houseCutaway();
   if(!houseInside && !inCar && !inDozer && !bld && houseNear()){
     $('houseInside').hidden=false;
   }else if(!houseInside){$('houseInside').hidden=true;}

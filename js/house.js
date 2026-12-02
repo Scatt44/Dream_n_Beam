@@ -1,10 +1,14 @@
-// Namo redaktorius: pasirenkama vieta, forma, durys, langai, stogas ir spalvos.
+// Namo redaktorius: pasirenkama vieta, forma (daugiakampis), durys, langai, stogas ir spalvos.
 'use strict';
 const P=[[],[],[],[],[],[],[],[]], H=new T.Group();
 const houseDim={w:9,d:7};
 H.name='editable-house'; H.position.set(0,0,-12); sc.add(H);
-const houseCfg={shape:'classic',door:'wood',window:'large',roof:'gable',
+const houseCfg={shape:'classic',poly:fpPreset('classic'),doors:[],windows:[],door:'wood',window:'large',roof:'gable',
  wallColor:'#b5523b',doorColor:'#70452c',windowColor:'#8fd0ff',roofColor:'#8f382e'};
+{const o=fpDefaultOpenings(houseCfg.poly,houseCfg);houseCfg.doors=o.doors;houseCfg.windows=o.windows;}
+// Gilios kopijos (kontūras ir angos – masyvai, todėl negalima dalintis nuorodomis tarp sklypų).
+function houseCloneCfg(c){return{...c,poly:c.poly.map(q=>[q[0],q[1]]),doors:c.doors.map(o=>({x:o.x,z:o.z})),windows:c.windows.map(o=>({x:o.x,z:o.z}))};}
+function houseApplyCfg(src){Object.assign(houseCfg,houseCloneCfg(src));}
 let houseInside=false, housePlaceMode=false;
 const houseParts={walls:new T.Group(),windows:new T.Group(),doors:new T.Group(),roof:new T.Group(),base:new T.Group(),fence:new T.Group(),path:new T.Group()};
 Object.values(houseParts).forEach(g=>H.add(g));
@@ -26,8 +30,8 @@ function houseClear(g){
   });
  }
 }
-function houseWindow(parent,x,yc,z,rotY,wide,high){
- const g=new T.Group();g.position.set(x,yc,z);g.rotation.y=rotY||0;parent.add(g);
+function houseWindow(parent,x,yc,z,rotY,wide,high,wi){
+ const g=new T.Group();g.position.set(x,yc,z);g.rotation.y=rotY||0;g.userData.wall=wi;parent.add(g);
  const frame=.10, depth=.16;
  const fc='#f0e8dc';
  // Stiklas ir visi rėmai centruojami lango grupės atžvilgiu.
@@ -55,55 +59,42 @@ function houseWindowDims(ch,y){
  const sill=Math.max(2,Math.round((1.6-hN/2)/ch));
  return {wide,rows,sill,high:rows*ch,yc:y+(sill+rows/2)*ch};
 }
-function houseDoor(){
- const g=houseParts.doors;
- const col=houseCfg.doorColor;
- const doorW=houseCfg.door==='double'?1.72:(houseCfg.door==='glass'?.98:1.05);
- const doorH=2.12, bottom=FOUND_H;
- const d=houseCfg.shape==='L'?9:7;
- const frontZ=d/2;
- const jamb=.12, frame='#eee5d8';
- const wallFront=frontZ+.125;
- const frameZ=wallFront+.075;
- const leafZ=wallFront+.025;
-
- // Varčia centruojama tiksliai į priekinės sienos durų angą.
- if(houseCfg.door==='double'){
-  const leafW=(doorW-.045)/2;
-  houseBox(g,leafW,doorH,.075,col,-leafW/2-.0225,bottom,leafZ);
-  houseBox(g,leafW,doorH,.075,col, leafW/2+.0225,bottom,leafZ);
-  houseBox(g,.045,doorH-.04,.035,'#d8b77a',0,bottom+.02,leafZ-.055);
- }else{
-  houseBox(g,doorW,doorH,.075,col,0,bottom,leafZ);
-  if(houseCfg.door==='glass'){
-   const pane=new T.Mesh(
-    new T.BoxGeometry(.56,1.35,.025),
-    houseMat(houseCfg.windowColor,.2)
-   );
-   pane.material.transparent=true;pane.material.opacity=.78;
-   pane.position.set(0,bottom+1.05,leafZ-.052);
-   g.add(pane);
+function houseDoors(){
+ // Kiekvienos durys – atskira grupė, pastatyta ant savo sienos (x – palei sieną, z – į lauką).
+ const items=fpResolveOpenings(houseCfg).filter(o=>o.ok&&o.kind==='door'),E=fpEdges(houseCfg.poly);
+ for(const it of items){
+  const e=E[it.edge],g=new T.Group();
+  g.position.set(it.x,0,it.z);g.rotation.y=e.rot;g.userData.wall=it.edge;houseParts.doors.add(g);
+  const col=houseCfg.doorColor,doorW=fpDoorW(houseCfg.door),doorH=2.12,bottom=FOUND_H;
+  const jamb=.12,frame='#eee5d8',wallFront=.125,frameZ=wallFront+.075,leafZ=wallFront+.025;
+  if(houseCfg.door==='double'){
+   const leafW=(doorW-.045)/2;
+   houseBox(g,leafW,doorH,.075,col,-leafW/2-.0225,bottom,leafZ);
+   houseBox(g,leafW,doorH,.075,col, leafW/2+.0225,bottom,leafZ);
+   houseBox(g,.045,doorH-.04,.035,'#d8b77a',0,bottom+.02,leafZ-.055);
   }else{
-   houseBox(g,.10,.10,.025,'#d8b77a',doorW*.30,bottom+1.02,leafZ-.052);
-   houseBox(g,.68,.045,.025,'#9b7049',0,bottom+.18,leafZ-.052);
+   houseBox(g,doorW,doorH,.075,col,0,bottom,leafZ);
+   if(houseCfg.door==='glass'){
+    const pane=new T.Mesh(new T.BoxGeometry(.56,1.35,.025),houseMat(houseCfg.windowColor,.2));
+    pane.material.transparent=true;pane.material.opacity=.78;
+    pane.position.set(0,bottom+1.05,leafZ-.052);g.add(pane);
+   }else{
+    houseBox(g,.10,.10,.025,'#d8b77a',doorW*.30,bottom+1.02,leafZ-.052);
+    houseBox(g,.68,.045,.025,'#9b7049',0,bottom+.18,leafZ-.052);
+   }
   }
+  const outer=doorW/2+jamb/2;
+  houseBox(g,jamb,doorH+.10,.16,frame,-outer,bottom-.015,frameZ);
+  houseBox(g,jamb,doorH+.10,.16,frame, outer,bottom-.015,frameZ);
+  houseBox(g,doorW+2*jamb,.12,.16,frame,0,bottom+doorH+.035,frameZ);
+  // Slenkstis ir du betoniniai laipteliai nuo žemės iki pamato viršaus.
+  const sw2=Math.max(1.35,doorW+.42);
+  houseBox(g,doorW+.20,.07,.22,'#d7d0c4',0,FOUND_H-.07,wallFront+.12);
+  houseBox(g,sw2,FOUND_H*.75,.5,'#a99b82',0,0,wallFront+.125+.25);
+  houseBox(g,sw2,FOUND_H*.375,.5,'#a99b82',0,0,wallFront+.125+.75);
+  g.visible=false;g.userData.s=g.scale.clone();
+  P[4].push(g);   // durys statomos kartu su langais, todėl sienų etape lieka tuščia anga
  }
-
- // Staktos išoriniai kraštai telpa į durų angą ir yra vienoje plokštumoje.
- const outer=doorW/2+jamb/2;
- houseBox(g,jamb,doorH+.10,.16,frame,-outer,bottom-.015,frameZ);
- houseBox(g,jamb,doorH+.10,.16,frame, outer,bottom-.015,frameZ);
- houseBox(g,doorW+2*jamb,.12,.16,frame,0,bottom+doorH+.035,frameZ);
-
- // Slenkstis ir du betoniniai laipteliai nuo žemės iki pamato viršaus.
- const sw2=Math.max(1.35,doorW+.42);
- houseBox(g,doorW+.20,.07,.22,'#d7d0c4',0,FOUND_H-.07,wallFront+.12);
- houseBox(g,sw2,FOUND_H*.75,.5,'#a99b82',0,0,wallFront+.125+.25);
- houseBox(g,sw2,FOUND_H*.375,.5,'#a99b82',0,0,wallFront+.125+.75);
-
- g.visible=false;
- g.userData.s=g.scale.clone();
- P[4].push(g);   // durys statomos kartu su langais, todėl sienų etape lieka tuščia anga
 }
 
 // ===== Plytų sienos (low-poly) =====
@@ -142,14 +133,14 @@ function brickGeometry(){
 function wallLayout(df,R){
  const segs=[],len=df.len,L2=len/2,n=Math.max(2,Math.round(len/BRICK.pitch)),pw=len/n;
  for(let r=0;r<df.rows;r++){
-  const lim=df.limit?df.limit(r):L2;
-  if(lim<.2)break;
+  const iv=(r<R||!df.allow)?[[-L2,L2]]:df.allow(r);
+  if(!iv.length)break;
   const edges=[];
   if(r%2===0){for(let k=0;k<=n;k++)edges.push(k*pw);}
   else{edges.push(0);for(let k=0;k<n;k++)edges.push((k+.5)*pw);edges.push(len);}
   const row=[];
   for(let i=0;i<edges.length-1;i++){
-   let parts=[[Math.max(edges[i]-L2,-lim),Math.min(edges[i+1]-L2,lim)]];
+   let parts=iv.map(([a,b])=>[Math.max(edges[i]-L2,a),Math.min(edges[i+1]-L2,b)]).filter(q=>q[1]-q[0]>1e-6);
    for(const o of df.ops){
     if(r<o.r0||r>=o.r1)continue;
     parts=parts.flatMap(([x0,x1])=>{
@@ -174,23 +165,37 @@ function wallPlace(wl,i,f){
  _hs.set(Math.max(.02,s.l-BRICK.gap),HW.ch-BRICK.gap,BRICK.thick);
  wl.bm.setMatrixAt(i,_hm.compose(_hp,_hq,_hs));
 }
-function houseWalls(w,d,wallH,y){
- const R=BRICK.rows,ch=wallH/R,A=BRICK.anim;
+function houseWalls(wallH,y,model){
+ const E=fpEdges(houseCfg.poly),R=BRICK.rows,ch=wallH/R,A=BRICK.anim,BT=BRICK.thick;
  const wd=houseWindowDims(ch,y);
- const dk=houseCfg.door,doorW=dk==='double'?1.72:(dk==='glass'?.98:1.05),doorRows=Math.round(2.29/ch);
- const dOp=(doorW+.2)/2;
- const win=u=>({u0:u-wd.wide/2,u1:u+wd.wide/2,r0:wd.sill,r1:wd.sill+wd.rows,win:true,u});
- const gable=houseCfg.roof==='gable',halfD=d/2+.32,slope=1.8/halfD;
- const gRows=R+Math.ceil(1.8/ch)+1;
- const gLim=(len)=>r=>r<R?len/2:Math.min(len/2,halfD-((r+1-R)*ch+.16)/slope-.03);
- const sideLen=d-.25;
- // Namo pusės: priekis (durys + 2 langai), dešinė ir kairė (po langą), galas (2 langai).
- const defs=[
-  {cx:0,cz:d/2,rot:0,len:w+.25,rows:R,ops:[win(-w*.3),win(w*.3),{u0:-dOp,u1:dOp,r0:0,r1:doorRows}]},
-  {cx:w/2,cz:0,rot:Math.PI/2,len:sideLen,rows:gable?gRows:R,limit:gable?gLim(sideLen):null,ops:[win(0)]},
-  {cx:0,cz:-d/2,rot:Math.PI,len:w+.25,rows:R,ops:[win(-w*.3),win(w*.3)]},
-  {cx:-w/2,cz:0,rot:-Math.PI/2,len:sideLen,rows:gable?gRows:R,limit:gable?gLim(sideLen):null,ops:[win(0)]}
- ];
+ const doorW=fpDoorW(houseCfg.door),doorRows=Math.round(2.29/ch),dOp=(doorW+.2)/2;
+ const open=fpResolveOpenings(houseCfg).filter(o=>o.ok);
+ // Kiekviena kontūro kraštinė – atskira siena. Kampų sujungimas: horizontalios sienos pailgintos, vertikalios sutrumpintos per sienos storį.
+ const defs=E.map(e=>{
+  const len=e.len+(e.horiz?BT:-BT),ops=[];
+  for(const o of open)if(o.edge===e.i){
+   const u=o.u-e.len/2;
+   if(o.kind==='door')ops.push({u0:u-dOp,u1:u+dOp,r0:0,r1:doorRows});
+   else ops.push({u0:u-wd.wide/2,u1:u+wd.wide/2,r0:wd.sill,r1:wd.sill+wd.rows,win:true,u});
+  }
+  // Sienos viršus pagal stogą (frontonai dvišlaičiui stogui): aukštis virš sienų viršaus kas 5 cm.
+  const N=Math.max(1,Math.ceil(len/.05)),tops=[];
+  for(let k=0;k<=N;k++){
+   const uu=-len/2+k*len/N,uc=Math.max(-e.len/2,Math.min(e.len/2,uu));
+   tops.push(model.H(e.cx+e.tx*uc,e.cz+e.tz*uc));
+  }
+  const maxTop=Math.max(...tops),extra=Math.max(0,Math.floor((maxTop-.12)/ch));
+  const allow=extra?(r=>{
+   const need=(r+1-R)*ch+.12,iv=[];let ks=-1;
+   for(let k=0;k<=N;k++){
+    const ok=tops[k]>=need;
+    if(ok&&ks<0)ks=k;
+    if((!ok||k===N)&&ks>=0){const ke=ok?k:k-1;if(ke>ks)iv.push([-len/2+ks*len/N,-len/2+ke*len/N]);ks=-1;}
+   }
+   return iv;
+  }):null;
+  return{i:e.i,cx:e.cx,cz:e.cz,rot:e.rot,len,rows:R+extra,ops,allow};
+ });
  const bg=brickGeometry(),mg=new T.BoxGeometry(1,1,1);
  const bmat=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:0});
  const mmat=houseMat('#cfc6b3',1);
@@ -205,7 +210,7 @@ function houseWalls(w,d,wallH,y){
    m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
    houseParts.walls.add(m);
   }
-  const wl={bm,mm,segs,start:HW.total,len:df.len,cx:df.cx,cz:df.cz,rot:df.rot};
+  const wl={bm,mm,segs,start:HW.total,len:df.len,cx:df.cx,cz:df.cz,rot:df.rot,i:df.i,hide:false};
   HW.walls.push(wl);HW.total+=n;
   segs.forEach((s,i)=>{
    s.m=(s.u0+s.u1)/2;s.l=s.u1-s.u0;s.y=(s.r+.5)*ch;
@@ -218,7 +223,7 @@ function houseWalls(w,d,wallH,y){
   bm.count=0;mm.count=0;
   // Langai (statomi vėlesniame etape) – į tas pačias angas.
   const tx=Math.cos(df.rot),tz=-Math.sin(df.rot);
-  for(const o of df.ops)if(o.win)houseWindow(houseParts.windows,df.cx+tx*o.u,wd.yc,df.cz+tz*o.u,df.rot,wd.wide,wd.high);
+  for(const o of df.ops)if(o.win)houseWindow(houseParts.windows,df.cx+tx*o.u,wd.yc,df.cz+tz*o.u,df.rot,wd.wide,wd.high,df.i);
  }
 }
 // Progresas 0..1: plytos atsiranda po vieną (krenta iš viršaus), skiedinys užpildo siūles.
@@ -242,97 +247,33 @@ function houseWallWork(p){
  for(const q of O.walls)if(idx>=q.start&&idx<q.start+q.segs.length)wl=q;
  const li=idx-wl.start,s=wl.segs[li],hx=0,hz=0;   // koordinatės namo vietinėje sistemoje (į pasaulio – siteWork)
  const tx=Math.cos(wl.rot),tz=-Math.sin(wl.rot),nx=Math.sin(wl.rot),nz=Math.cos(wl.rot);
- const hw=wl.cx*nx+wl.cz*nz;                       // atstumas nuo namo centro iki sienos
  const slide=Math.sin(li/Math.max(1,wl.segs.length)*Math.PI*3)*wl.len*.18;
  const sx=wl.cx+nx*2.1+tx*slide,sz=wl.cz+nz*2.1+tz*slide;
  const[bx,bz]=W2H(ch.position.x,ch.position.z);
- const out=bx*nx+bz*nz;
- // Jei statytojas kitoje namo pusėje – pirmiausia apeina namo kampą, o ne eina per sieną.
- if(out<hw+.9&&Math.hypot(bx-sx,bz-sz)>2.4){
-  const sg=(bx*tx+bz*tz)>=0?1:-1,e=wl.len/2+2.4;
-  return{x:hx+nx*(hw+2.3)+tx*sg*e,z:hz+nz*(hw+2.3)+tz*sg*e,fx:hx+wl.cx,fz:hz+wl.cz,tol:.5,tool:'trowel',a0:-.4,a1:.1,sp:6,walk:true};
+ const out=(bx-wl.cx)*nx+(bz-wl.cz)*nz;
+ // Jei statytojas kitoje sienos pusėje – pirmiausia apeina sienos galą, o ne eina per sieną.
+ if(out<.9&&Math.hypot(bx-sx,bz-sz)>2.4){
+  const sg=((bx-wl.cx)*tx+(bz-wl.cz)*tz)>=0?1:-1,e=wl.len/2+2.4;
+  return{x:hx+wl.cx+nx*2.3+tx*sg*e,z:hz+wl.cz+nz*2.3+tz*sg*e,fx:hx+wl.cx,fz:hz+wl.cz,tol:.5,tool:'trowel',a0:-.4,a1:.1,sp:6,walk:true};
  }
  return{x:hx+sx,z:hz+sz,fx:hx+wl.cx+tx*s.m,fz:hz+wl.cz+tz*s.m,tol:1,tool:'trowel',
   a0:-1.0-.5*(s.r/O.R),a1:.35,sp:11,walk:false};
 }
 function houseBuild(){
  Object.values(houseParts).forEach(houseClear);P.forEach(a=>a.length=0);
- const w=houseCfg.shape==='wide'?11:houseCfg.shape==='compact'?7:9;
- const d=houseCfg.shape==='L'?9:7, wallH=3.05, y=FOUND_H;
- houseDim.w=w;houseDim.d=d;
- if(typeof plotHousePlace==='function')plotHousePlace(w,d);   // namas pastatomas sklypo viduje
- if(typeof siteBuild==='function')siteBuild(w,d);
- const wall=houseCfg.wallColor, trim='#e8dfd0';
+ const poly=houseCfg.poly,bb=fpBBox(poly),wallH=3.05,y=FOUND_H;
+ houseDim.w=bb.w;houseDim.d=bb.d;
+ if(typeof plotHousePlace==='function')plotHousePlace(bb.w,bb.d);   // namas pastatomas sklypo viduje
+ if(typeof siteBuild==='function')siteBuild(poly);
  const add=(k,parent,o)=>{o.userData.s=o.scale.clone();o.visible=false;P[k].push(o);return o};
- houseWalls(w,d,wallH,y);
- houseDoor();
- // Stogas kuriamas kaip dvi vientisos keturkampės plokštumos su storiu.
- // Visų viršūnių koordinatės aprašomos tiesiogiai namo vietinėje sistemoje,
- // todėl šlaitai tiksliai susitinka kraige ir nesiremia į neteisingas sukimosi ašis.
- const roof=houseParts.roof, rc=houseCfg.roofColor;
- if(houseCfg.roof==='flat'){
-  houseBox(roof,w+.65,.24,d+.65,rc,0,y+wallH,0);
-  houseBox(roof,w+.35,.08,d+.35,trim,0,y+wallH-.08,0);
- }else if(houseCfg.roof==='hip'){
-  const geo=new T.ConeGeometry(Math.max(w,d)*.72,1.8,4);
-  geo.rotateY(Math.PI/4);
-  const m=new T.Mesh(geo,houseMat(rc));
-  m.scale.set(1,.85,d/w);
-  m.position.set(0,y+wallH+.90,0);
-  m.castShadow=true;m.receiveShadow=true;roof.add(m);
- }else{
-  const eaveY=y+wallH, ridgeY=eaveY+1.8;
-  const halfD=d/2+.32, halfW=w/2+.38, thickness=.16;
-  function addRoofPanel(points){
-   const bottom=points.map(p=>[p[0],p[1]-thickness,p[2]]);
-   const verts=[];
-   const tri=(arr,ids)=>ids.forEach(i=>verts.push(...arr[i]));
-   // viršus, apačia ir keturi šoniniai paviršiai
-   tri(points,[0,1,2,0,2,3]);
-   tri(bottom,[0,2,1,0,3,2]);
-   for(let i=0;i<4;i++){
-    const j=(i+1)%4;
-    tri([...points,...bottom],[i,j,4+j,i,4+j,4+i]);
-   }
-   const geo=new T.BufferGeometry();
-   geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
-   geo.computeVertexNormals();
-   const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({
-    color:lin(rc),roughness:.82,metalness:0,side:T.DoubleSide
-   }));
-   mesh.castShadow=true;mesh.receiveShadow=true;roof.add(mesh);
-  }
-  // Priekinis šlaitas (+Z) ir galinis šlaitas (-Z) turi bendrą kraigo briauną.
-  addRoofPanel([
-   [-halfW,eaveY,halfD],
-   [ halfW,eaveY,halfD],
-   [ halfW,ridgeY,0],
-   [-halfW,ridgeY,0]
-  ]);
-  addRoofPanel([
-   [-halfW,ridgeY,0],
-   [ halfW,ridgeY,0],
-   [ halfW,eaveY,-halfD],
-   [-halfW,eaveY,-halfD]
-  ]);
-  // Kraigo dangtelis uždengia siūlę per visą namo ilgį.
-  houseBox(roof,w+.86,.13,.22,rc,0,ridgeY-.06,0);
-  // Frontonai (trikampiai šoniniuose galuose) mūrijami plytomis – žr. houseWalls().
-
- }
- // Kaminas sąmoningai nebekuriamas automatiškai: jo fiksuota vieta
- // ankstesnėje geometrijoje kirsdavosi su stogo šlaitu.
- // Fence and path remain available as the later construction stages.
+ // Stogas kuriamas iš kontūro (dvišlaitis, keturšlaitis ar plokščias) – sienų frontonai seka stogo kontūrą.
+ const rg=fpRoofGeometry(poly,houseCfg.roof);
+ houseWalls(wallH,y,rg.model);
+ houseDoors();
+ const roofMesh=new T.Mesh(rg.geo,new T.MeshStandardMaterial({color:lin(houseCfg.roofColor),roughness:.82,metalness:0,side:T.DoubleSide}));
+ roofMesh.position.y=y+wallH;roofMesh.castShadow=true;roofMesh.receiveShadow=true;houseParts.roof.add(roofMesh);
  // Tvora kuriama kartu su sklypu, takas – nuo durų iki įvažiavimo (žr. js/plot.js).
- if(typeof plotBuildPath==='function')plotBuildPath(w,d,o=>add(7,houseParts.path,o));
- // L extension creates a visibly different footprint
- if(houseCfg.shape==='L'){
-  const wing=new T.Group();wing.position.set(-w*.25,0,-d*.55);H.add(wing);
-  houseBox(wing,w*.52,wallH,.25,wall,-w*.24,y,-d*.42);
-  houseBox(wing,.25,wallH,d*.55,wall,-w*.5,y,-d*.7);
-  houseBox(wing,w*.52,.2,d*.55,rc,-w*.24,y+wallH,-d*.7);
-  houseParts.walls.add(wing);wing.visible=false;wing.userData.s=wing.scale.clone();P[3].push(wing);
- }
+ if(typeof plotBuildPath==='function')plotBuildPath(o=>add(7,houseParts.path,o));
  houseParts.roof.visible=false;houseParts.roof.userData.s=houseParts.roof.scale.clone();P[5].push(houseParts.roof);
  H.updateMatrixWorld(true);
 }
@@ -341,45 +282,102 @@ function prog(k,p){
  if(k<3){if(typeof siteProg==='function')siteProg(k,p);return;}
  if(k===3)wallProg(p);
  const a=P[k],n=a.length;
- a.forEach((o,i)=>{const l=cl(p*n-i,0,1);o.visible=l>0;o.scale.set(o.userData.s.x,o.userData.s.y*l,o.userData.s.z)});
+ a.forEach((o,i)=>{const l=cl(p*n-i,0,1);o.userData.b=l>0;o.visible=l>0&&!o.userData.hide;o.scale.set(o.userData.s.x,o.userData.s.y*l,o.userData.s.z)});
 }
 function houseRefresh(){
  houseBuild();
  for(let k=0;k<P.length;k++)if(done&&done[k])prog(k,1);
- if(houseInside){
-  houseParts.roof.visible=false;
-  houseParts.walls.children.forEach(o=>{if(o.position&&o.position.z>0.2)o.visible=false;});
-  houseParts.windows.children.forEach(o=>{if(o.position&&o.position.z>0.2)o.visible=false;});
- }
+ if(houseInside)houseCutaway();
+}
+// Vidaus vaizdas: paslepiamas stogas ir sienos (su jų durimis bei langais), į kurias iš lauko žiūri kamera.
+function houseCutaway(){
+ houseParts.roof.userData.hide=true;houseParts.roof.visible=false;
+ if(!HW)return;
+ const l=W2H(cam.position.x,cam.position.z);
+ HW.walls.forEach(wl=>{
+  const hide=(l[0]-wl.cx)*Math.sin(wl.rot)+(l[1]-wl.cz)*Math.cos(wl.rot)>.05;
+  wl.bm.visible=wl.mm.visible=!hide;wl.hide=hide;
+ });
+ for(const grp of [houseParts.windows,houseParts.doors])grp.children.forEach(o=>{
+  const wl=HW.walls[o.userData.wall],h=!!(wl&&wl.hide);
+  o.userData.hide=h;o.visible=!!o.userData.b&&!h;
+ });
+}
+function houseUncut(){
+ houseParts.roof.userData.hide=false;houseParts.roof.visible=!!houseParts.roof.userData.b;
+ if(HW)HW.walls.forEach(wl=>{wl.bm.visible=wl.mm.visible=true;wl.hide=false;});
+ for(const grp of [houseParts.windows,houseParts.doors])grp.children.forEach(o=>{o.userData.hide=false;o.visible=!!o.userData.b;});
 }
 function houseSetInside(on){
  houseInside=!!on;
- houseParts.roof.visible=!houseInside;
- // Iš vidaus pašalinamas stogas, priekinė siena ir jos išoriniai langai/durys.
- houseParts.walls.children.forEach(o=>{
-  if(o.position&&o.position.z>0.2)o.visible=!houseInside;
- });
- houseParts.windows.children.forEach(o=>{
-  if(o.position&&o.position.z>0.2)o.visible=!houseInside;
- });
- houseParts.doors.visible=!houseInside;
  if(houseInside){
+  const c=fpCenterPoint(houseCfg.poly),w=H2W(c[0],c[1]);
   ch.visible=true;
-  ch.position.set(H.position.x,H.position.y,H.position.z+0.1);
+  ch.position.set(w[0],H.position.y,w[1]);
   ch.rotation.y=Math.PI+H.rotation.y;
   dist=5.5;pit=.28;
-  toast('Vidaus vaizdas: stogas ir priekinė siena paslėpti. Paspausk „Išeiti iš namo“.',3500);
- }else{dist=9;pit=.5;toast('Grįžai į išorinį vaizdą.');}
+  houseCutaway();
+  toast('Vidaus vaizdas: stogas ir sienos, į kurias žiūri kamera, paslėptos. Paspausk „Išeiti iš namo“.',3500);
+ }else{houseUncut();dist=9;pit=.5;toast('Grįžai į išorinį vaizdą.');}
 }
-function houseNear(){return H.visible&&Math.hypot(ch.position.x-H.position.x,ch.position.z-H.position.z)<10;}
+// Vidaus režime veikėjas nevaikšto pro sienas.
+function houseInsideClamp(px,pz){
+ if(!houseInside)return;
+ const poly=houseCfg.poly,c=W2H(ch.position.x,ch.position.z);
+ if(fpSD(poly,c[0],c[1])>=.5)return;
+ const o=W2H(px,pz);
+ for(const q of [[c[0],o[1]],[o[0],c[1]],o]){
+  if(fpSD(poly,q[0],q[1])>=.5){const w=H2W(q[0],q[1]);ch.position.x=w[0];ch.position.z=w[1];return;}
+ }
+ ch.position.x=px;ch.position.z=pz;
+}
+function houseNear(){
+ if(!H.visible)return false;
+ const l=W2H(ch.position.x,ch.position.z);
+ return fpSD(houseCfg.poly,l[0],l[1])>-6;
+}
 function houseUI(){
  const el=$('housePanel');if(!el)return;
  const bind=(id,key)=>{const e=$(id);if(e)e.value=houseCfg[key];};
  bind('houseShape','shape');bind('doorType','door');bind('windowType','window');bind('roofType','roof');
  bind('wallColor','wallColor');bind('doorColor','doorColor');bind('windowColor','windowColor');bind('roofColor','roofColor');
+ const info=$('houseShapeInfo');
+ if(info){
+  const o=fpResolveOpenings(houseCfg),dn=o.filter(q=>q.kind==='door'&&q.ok).length,wn=o.filter(q=>q.kind==='window'&&q.ok).length;
+  info.textContent='Kampų: '+houseCfg.poly.length+' · Plotas: '+Math.abs(fpArea(houseCfg.poly)).toFixed(0)+' m² · Durys: '+dn+' · Langai: '+wn;
+ }
+}
+// Pamato forma gali keistis tik iki polių darbų pradžios.
+function houseShapeEditable(){return !bld&&!done[1]&&!houseInside;}
+// Nauja forma (kontūras + angos): sutvarkoma, patikrinama ar telpa sklype, perstatomas namas.
+function houseSetFootprint(next){
+ const n=fpNormalize(next.poly);
+ if(!fpValid(n.poly)){toast('Tokios formos negalima: kraštinės per trumpos (min. 1,5 m), kertasi arba plyšys per siauras.',3800);return false;}
+ const sh=v=>v.map(o=>({x:o.x-n.dx,z:o.z-n.dz}));
+ const old=houseCloneCfg(houseCfg),pl=(typeof PACTIVE!=='undefined')?PACTIVE:null,h=pl&&pl.house;
+ const oldLoc=h?{lx:h.lx,lz:h.lz}:null,was=h?plotReady(pl):false;
+ houseCfg.poly=n.poly;houseCfg.doors=sh(next.doors);houseCfg.windows=sh(next.windows);houseCfg.shape=fpPresetName(n.poly);
+ if(h){
+  const r=_rot(h.rot,n.dx,n.dz);h.lx+=r[0];h.lz+=r[1];   // pasaulyje namas lieka toje pačioje vietoje
+  if(!plotHouseFit(pl,true)){houseApplyCfg(old);h.lx=oldLoc.lx;h.lz=oldLoc.lz;toast('Namas netelpa į sklypą – padidink sklypą.',3400);houseUI();return false;}
+  if(was){h.W=houseWorldOf(pl);pl.markSig=plotSig(pl);plotHMarksBuild(pl);plotClearVegetation(pl);}
+ }
+ if(done[0]){done[0]=false;toast('Forma pakeista – žemę reikia išlyginti iš naujo.',3800);}
+ houseRefresh();
+ if(typeof plotApplyDurations==='function')plotApplyDurations();
+ if(typeof render==='function')render();
+ houseUI();return true;
+}
+function housePreset(name){
+ if(!houseShapeEditable()){toast('Pamato formą galima keisti tik prieš polių darbus.',3200);houseUI();return;}
+ const poly=fpPreset(name),o=fpDefaultOpenings(poly,houseCfg);
+ houseSetFootprint({poly,doors:o.doors,windows:o.windows});
 }
 function houseChange(key,value){
- if(key==='shape'&&typeof plotBeforeShape==='function'&&!plotBeforeShape(value)){houseUI();return;}
+ if(key==='shape'){
+  if(value==='custom'){$('housePanel').hidden=true;if(typeof planOpen==='function')planOpen();houseUI();return;}
+  housePreset(value);return;
+ }
  houseCfg[key]=value;houseRefresh();
 }
 houseBuild();
@@ -391,6 +389,7 @@ for(const [id,key] of [['houseShape','shape'],['doorType','door'],['windowType',
  ['wallColor','wallColor'],['doorColor','doorColor'],['windowColor','windowColor'],['roofColor','roofColor']]){
  $(id).addEventListener('change',e=>houseChange(key,e.target.value));
 }
+$('planOpen').onclick=()=>{$('housePanel').hidden=true;if(typeof planOpen==='function')planOpen();};
 $('houseMove').onclick=()=>{
  housePlaceMode=true;
  // Paslėpiame redaktoriaus lentelę, kad ji neuždengtų žemės ir vietos,

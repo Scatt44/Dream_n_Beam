@@ -17,8 +17,13 @@ const W2H=(x,z)=>_irot(H.rotation.y,x-H.position.x,z-H.position.z);
 
 const plotLocked=p=>!!p.house&&(p===PACTIVE?(done.some(Boolean)||!!bld):p.house.done.some(Boolean));
 function houseDimsOf(cfg){
- const w=cfg.shape==='wide'?11:cfg.shape==='compact'?7:9,d=cfg.shape==='L'?9:7,L=cfg.shape==='L';
- return{w,d,xl:-w/2-(L?w*.3:0),xr:w/2,zb:-d/2-(L?d*1.06:0),zf:d/2+1.3};   // zf – su durų laipteliais
+ // Kontūro ribos kartu su durų laipteliais (xl..xr, zb..zf) ir paties kontūro matmenys (w, d).
+ const bb=fpBBox(cfg.poly);let xl=bb.x0,xr=bb.x1,zb=bb.z0,zf=bb.z1;
+ for(const o of fpResolveOpenings(cfg))if(o.kind==='door'&&o.ok){
+  const sx=o.x+o.nx*1.3,sz=o.z+o.nz*1.3;
+  xl=Math.min(xl,sx);xr=Math.max(xr,sx);zb=Math.min(zb,sz);zf=Math.max(zf,sz);
+ }
+ return{w:bb.w,d:bb.d,xl,xr,zb,zf,poly:cfg.poly};
 }
 const plotCfg=p=>p===PACTIVE?houseCfg:p.house.cfg;
 function newPlot(cx,cz,w,d,rot){return{id:0,cx,cz,w,d,rot:rot||0,gate:{e:0,t:.5},house:null,markSig:'',marks:null,hmarks:null,fence:null,cg:null};}
@@ -33,7 +38,7 @@ function gateInfo(p){   // vartų centras, kryptis palei ribą ir vidinė normal
 }
 function plotSig(p){
  let s=[p.cx,p.cz,p.w,p.d,p.rot.toFixed(4),p.gate.e,p.gate.t.toFixed(3)].join(',');
- if(p.house){const h=p.house;s+='|'+[h.lx,h.lz,h.rot.toFixed(4),plotCfg(p).shape].join(',');}
+ if(p.house){const h=p.house;s+='|'+[h.lx,h.lz,h.rot.toFixed(4),plotCfg(p).poly.join(';')].join(',');}
  return s;
 }
 const plotReady=p=>!!p.house&&!!p.house.W&&p.markSig===plotSig(p);
@@ -157,33 +162,50 @@ function _segHits(a,b,x0,x1,z0,z1){
  }
  return t1-t0>1e-4;
 }
-function plotBuildPath(w,d,add){
+function plotBuildPath(add){
  PATHINFO={tiles:[],snap:false};
  const p=PACTIVE;if(!p||!p.cg)return;
- const gi=gateInfo(p.cg),gl=W2H(gi.x+gi.nx*.5,gi.z+gi.nz*.5),dm=houseDimsOf(houseCfg);
- const S=[0,d/2+1.55],G=[gl[0],gl[1]],m=1.2,x0=dm.xl-m,x1=dm.xr+m,z0=dm.zb-m,z1=d/2+m;
- const nodes=[S,G,[x0,z0],[x1,z0],[x1,z1],[x0,z1]],n=nodes.length,dist=Array(n).fill(1e9),prev=Array(n).fill(-1),vis=Array(n).fill(false);
+ const poly=houseCfg.poly,m=1.2;
+ const door=fpResolveOpenings(houseCfg).find(o=>o.kind==='door'&&o.ok);
+ if(!door)return;
+ const gi=gateInfo(p.cg),gl=W2H(gi.x+gi.nx*.5,gi.z+gi.nz*.5);
+ const S=[door.x+door.nx*1.55,door.z+door.nz*1.55],G=[gl[0],gl[1]];
+ // Mazgai: pradžia, vartai ir kontūro kampai, nustumti į lauką; takas apeina namą pagal tikrą kontūrą.
+ const nodes=[S,G],E=fpEdges(poly);
+ for(let i=0;i<E.length;i++){
+  const e0=E[(i+E.length-1)%E.length],e1=E[i];
+  const q=[poly[i][0]+(e0.nx+e1.nx)*m*1.05,poly[i][1]+(e0.nz+e1.nz)*m*1.05];
+  if(fpDist(poly,q[0],q[1])>=m*.9&&!fpInside(poly,q[0],q[1]))nodes.push(q);
+ }
+ const clear=(a,b)=>{
+  const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(2,Math.ceil(L/.3));
+  for(let k=0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n;if(fpInside(poly,x,z)||fpDist(poly,x,z)<m*.75)return false;}
+  return true;
+ };
+ const n=nodes.length,dist=Array(n).fill(1e9),prev=Array(n).fill(-1),vis=Array(n).fill(false);
  dist[0]=0;
  for(let it=0;it<n;it++){
   let u=-1;for(let i=0;i<n;i++)if(!vis[i]&&(u<0||dist[i]<dist[u]))u=i;
   if(u<0||dist[u]>=1e9)break;vis[u]=true;
-  for(let v=0;v<n;v++)if(!vis[v]&&!_segHits(nodes[u],nodes[v],x0,x1,z0,z1)){
+  for(let v=0;v<n;v++)if(!vis[v]&&clear(nodes[u],nodes[v])){
    const l=Math.hypot(nodes[u][0]-nodes[v][0],nodes[u][1]-nodes[v][1]);if(dist[u]+l<dist[v]){dist[v]=dist[u]+l;prev[v]=u;}
   }
  }
- let poly=[];for(let v=1;v>=0&&v!==-1;v=prev[v])poly.unshift(nodes[v]);
- if(poly.length<2||poly[0]!==S)poly=[S,G];
+ let poly2=[];for(let v=1;v>=0&&v!==-1;v=prev[v])poly2.unshift(nodes[v]);
+ if(poly2.length<2||poly2[0]!==S)poly2=[S,G];
  let carry=0;
- for(let i=0;i<poly.length-1;i++){
-  const a=poly[i],b=poly[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),th=Math.atan2(b[0]-a[0],b[1]-a[1]);
-  let s=carry;
-  while(s<L){
-   const x=a[0]+(b[0]-a[0])*s/L,z=a[1]+(b[1]-a[1])*s/L,wq=H2W(x,z);
-   const tile=houseBox(houseParts.path,.9,.08,.75,'#bdb7ad',x,terrainHeight(wq[0],wq[1])-.02,z);tile.rotation.y=th;add(tile);
-   PATHINFO.tiles.push({x:wq[0],z:wq[1],th:th+H.rotation.y,mesh:tile});
-   s+=.85;
+ for(let i=0;i<poly2.length-1;i++){
+  const a=poly2[i],b=poly2[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),th=Math.atan2(b[0]-a[0],b[1]-a[1]);
+  let s2=carry;
+  while(s2<L){
+   const x=a[0]+(b[0]-a[0])*s2/L,z=a[1]+(b[1]-a[1])*s2/L,wq=H2W(x,z);
+   if(!fpInside(poly,x,z)){
+    const tile=houseBox(houseParts.path,.9,.08,.75,'#bdb7ad',x,terrainHeight(wq[0],wq[1])-.02,z);tile.rotation.y=th;add(tile);
+    PATHINFO.tiles.push({x:wq[0],z:wq[1],th:th+H.rotation.y,mesh:tile});
+   }
+   s2+=.85;
   }
-  carry=s-L;
+  carry=s2-L;
  }
 }
 function plotPathWork(prog){
@@ -237,13 +259,12 @@ function plotHMarksClear(p){
 }
 function plotHMarksBuild(p){
  plotHMarksClear(p);if(!p.house||!p.house.W)return;
- const h=p.house,W=h.W,dm=houseDimsOf(plotCfg(p)),m=.9;
- const loc=[[dm.xl-m,dm.zb-m],[dm.xr+m,dm.zb-m],[dm.xr+m,dm.d/2+m],[dm.xl-m,dm.d/2+m]];
- const pts=loc.map(([x,z])=>{const r=_rot(W.r,x,z),wx=W.x+r[0],wz=W.z+r[1];return{x:wx,z:wz,h:terrainHeight(wx,wz)};});
+ const h=p.house,W=h.W,poly=plotCfg(p).poly;
+ const pts=fpOffset(poly,.9).map(([x,z])=>{const r=_rot(W.r,x,z),wx=W.x+r[0],wz=W.z+r[1];return{x:wx,z:wz,h:terrainHeight(wx,wz)};});
  const g=new T.Group();g.name='house-boundary-string-'+p.id;
  for(const q of pts){_sBox(g,.1,1.1,.1,0xb07a3a,q.x,q.h,q.z);_sBox(g,.15,.22,.15,0xff6a00,q.x,q.h+.9,q.z);}
- for(let i=0;i<4;i++){
-  const a=pts[i],b=pts[(i+1)%4];_fa.set(a.x,a.h+.98,a.z);_fb.set(b.x,b.h+.98,b.z);
+ for(let i=0;i<pts.length;i++){
+  const a=pts[i],b=pts[(i+1)%pts.length];_fa.set(a.x,a.h+.98,a.z);_fb.set(b.x,b.h+.98,b.z);
   const m2=new T.Mesh(new T.BoxGeometry(.03,.03,1),houseMat(0xff7a20,.8));
   m2.position.copy(_fa).add(_fb).multiplyScalar(.5);m2.lookAt(_fb);m2.scale.z=_fa.distanceTo(_fb);g.add(m2);
  }
@@ -268,7 +289,7 @@ function _resetEngine(){
  done.length=0;sel=0;sm=st=-1;
 }
 function plotFreeze(p){
- const h=p.house;h.cfg={...houseCfg};h.done=Array.from(done,v=>!!v);h.sel=sel;
+ const h=p.house;h.cfg=houseCloneCfg(houseCfg);h.done=Array.from(done,v=>!!v);h.sel=sel;
  const fg=new T.Group();fg.position.copy(H.position);fg.rotation.copy(H.rotation);sc.add(fg);
  while(H.children.length)fg.add(H.children[0]);
  h.frozen=fg;_resetEngine();
@@ -277,7 +298,7 @@ function plotActivate(p){
  if(bld||houseInside||p===PACTIVE||!p.house)return;
  if(PACTIVE&&PACTIVE.house)plotFreeze(PACTIVE);
  PACTIVE=p;const h=p.house;
- Object.assign(houseCfg,h.cfg);done.length=0;h.done.forEach((v,i)=>{done[i]=v;});
+ houseApplyCfg(h.cfg);done.length=0;h.done.forEach((v,i)=>{done[i]=v;});
  sel=h.sel||0;sm=st=-1;
  if(h.frozen){sc.remove(h.frozen);_disposeGroup(h.frozen);h.frozen=null;}
  H.visible=true;
@@ -309,19 +330,22 @@ function _houseBoxes(){
  for(const p of PLOTS){
   const h=p.house;if(!h||!h.W)continue;
   const built=p===PACTIVE?done[3]:h.done[3];if(!built)continue;
-  out.push({W:h.W,dm:houseDimsOf(p===PACTIVE?houseCfg:h.cfg)});
+  out.push({W:h.W,poly:(p===PACTIVE?houseCfg:h.cfg).poly});
  }
  return out;
 }
+// Išstumia tašką iš namo kontūro (su atsarga pad): ieško artimiausios krypties išeiti.
 function plotPush(pos,pad){
  let hit=false;
  for(const b of _houseBoxes()){
-  const hx=b.dm.w/2+pad,hz=b.dm.d/2+pad,l=_irot(b.W.r,pos.x-b.W.x,pos.z-b.W.z);
-  if(Math.abs(l[0])<hx&&Math.abs(l[1])<hz){
-   const ex=hx-Math.abs(l[0]),ez=hz-Math.abs(l[1]);
-   if(ex<ez)l[0]=Math.sign(l[0]||1)*hx;else l[1]=Math.sign(l[1]||1)*hz;
-   const w=_rot(b.W.r,l[0],l[1]);pos.x=b.W.x+w[0];pos.z=b.W.z+w[1];hit=true;
+  const l=_irot(b.W.r,pos.x-b.W.x,pos.z-b.W.z);
+  if(fpSD(b.poly,l[0],l[1])<=-pad)continue;
+  let bt=1e9,bd=null;
+  for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){
+   for(let t=0;t<40&&t<bt;t+=.05)if(fpSD(b.poly,l[0]+dx*t,l[1]+dz*t)<=-pad){bt=t;bd=[dx,dz];break;}
   }
+  if(!bd)continue;
+  const w=_rot(b.W.r,l[0]+bd[0]*bt,l[1]+bd[1]*bt);pos.x=b.W.x+w[0];pos.z=b.W.z+w[1];hit=true;
  }
  return hit;
 }
@@ -429,7 +453,7 @@ function terrPick(sx,sy){
   }else if(m==='house'&&p.house){
    const h=p.house,dm=houseDimsOf(plotCfg(p)),hl=_irot(h.rot,l[0]-h.lx,l[1]-h.lz);
    if(Math.hypot(hl[0]-(dm.xl+dm.xr)/2,hl[1]-(dm.zb-40*k))<26*k)return{kind:'hrot'};
-   if(hl[0]>dm.xl-.6&&hl[0]<dm.xr+.6&&hl[1]>dm.zb-.6&&hl[1]<dm.d/2+.6)return{kind:'hmove'};
+   if(fpSD(dm.poly,hl[0],hl[1])>-.6)return{kind:'hmove'};
   }
  }
  for(let i=PLOTS.length-1;i>=0;i--){
@@ -532,7 +556,7 @@ function terrRotate(target,deg){
 }
 function terrHouseAdd(){
  const p=selPlot();if(!p||plotLocked(p))return;
- p.house={lx:0,lz:0,rot:0,cfg:{...houseCfg},done:[],sel:0,frozen:null,W:null};
+ p.house={lx:0,lz:0,rot:0,cfg:houseCloneCfg(houseCfg),done:[],sel:0,frozen:null,W:null};
  if(!plotHouseFit(p,true)){p.house=null;toast('Namas netelpa į šį sklypą – padidink sklypą.');return;}
  TERR.mode='house';terrUI();
 }
@@ -554,7 +578,7 @@ function plotConfirmAll(){
   const sig=plotSig(p);if(p.markSig===sig)continue;
   gateClamp(p);
   p.markSig=plotSig(p);p.cg={cx:p.cx,cz:p.cz,w:p.w,d:p.d,rot:p.rot,gate:{e:p.gate.e,t:p.gate.t}};
-  if(p.house){const wd=houseWorldOf(p);p.house.W=wd;if(p!==PACTIVE)p.house.cfg=p.house.cfg||{...houseCfg};}
+  if(p.house){const wd=houseWorldOf(p);p.house.W=wd;if(p!==PACTIVE)p.house.cfg=p.house.cfg||houseCloneCfg(houseCfg);}
   plotMarksBuild(p);plotFenceBuild(p);
   if(p.house)plotHMarksBuild(p);else plotHMarksClear(p);
   plotClearVegetation(p);changed++;
@@ -574,14 +598,6 @@ function plotConfirmAll(){
  else if(ready)$('hint').textContent='Ribos pažymėtos siūlu. Spausk „Statyti“ – statysi aktyvų namą.';
  else{$('hint').textContent='Sklypų ribos pažymėtos. Skiltyje „Namas“ pridėk planuojamo namo ribas.';}
  if(changed)toast(ready?`Pažymėta sklypų: ${changed}. Gali statyti namą.`:`Pažymėta sklypų: ${changed}. Dar pridėk namo ribas.`,3600);
-}
-// Keičiant namo formą tikrinama, ar namas telpa sklype (kviečiama iš houseChange).
-function plotBeforeShape(value){
- const p=PACTIVE;if(!p||!p.house||plotLocked(p))return true;
- const was=plotReady(p),old=houseCfg.shape;houseCfg.shape=value;
- if(!plotHouseFit(p,true)){houseCfg.shape=old;toast('Namas netelpa į sklypą – padidink sklypą.');return false;}
- if(was){p.house.W=houseWorldOf(p);p.markSig=plotSig(p);plotHMarksBuild(p);plotClearVegetation(p);}
- houseCfg.shape=old;return true;
 }
 // Prieš statybas privalomas sklypas su namo ribomis.
 function plotGate(){
@@ -640,15 +656,19 @@ function terrDraw(){
   // namo ribos
   if(p.house){
    const h=p.house,dm=houseDimsOf(plotCfg(p)),built=p===PACTIVE?done[3]:h.done[3];
-   const hp=[[dm.xl,dm.zb],[dm.xr,dm.zb],[dm.xr,dm.d/2],[dm.xl,dm.d/2]].map(q=>{const r=_rot(h.rot,q[0],q[1]);return _pS(p,h.lx+r[0],h.lz+r[1]);});
+   const mp=q=>{const r=_rot(h.rot,q[0],q[1]);return _pS(p,h.lx+r[0],h.lz+r[1]);};
+   const hp=dm.poly.map(mp);
    if(!built){
     c.beginPath();hp.forEach((q,j)=>j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();
     c.fillStyle='rgba(242,180,65,.24)';c.fill();c.setLineDash([6,5]);c.lineWidth=2;c.strokeStyle='#f2b441';c.stroke();c.setLineDash([]);
    }
-   // durų pusė (priekis)
-   const da=[(dm.xl+dm.xr)/2-.9,dm.d/2],db=[(dm.xl+dm.xr)/2+.9,dm.d/2];
-   const mp=q=>{const r=_rot(h.rot,q[0],q[1]);return _pS(p,h.lx+r[0],h.lz+r[1]);},A=mp(da),B=mp(db);
-   c.strokeStyle='#8a5a30';c.lineWidth=Math.max(4,.35*k);c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.stroke();
+   // durų vietos (ruda)
+   const ed=fpEdges(dm.poly);
+   c.strokeStyle='#8a5a30';c.lineWidth=Math.max(4,.35*k);
+   for(const o of fpResolveOpenings(plotCfg(p)))if(o.kind==='door'&&o.ok){
+    const e=ed[o.edge],A=mp([o.x-e.tx*.9,o.z-e.tz*.9]),B=mp([o.x+e.tx*.9,o.z+e.tz*.9]);
+    c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.stroke();
+   }
    if(sel){const ctr=_pS(p,h.lx,h.lz);_pPill(c,'🏠 Namas'+(plotReady(p)?' ✓':''),ctr[0],ctr[1],'#2b2208','rgba(242,180,65,.92)');}
    if(sel&&TERR.mode==='house'&&!lock){
     const kn=_pS(p,h.lx+_rot(h.rot,(dm.xl+dm.xr)/2,dm.zb-40/k)[0],h.lz+_rot(h.rot,(dm.xl+dm.xr)/2,dm.zb-40/k)[1]);
