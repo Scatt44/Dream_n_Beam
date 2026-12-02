@@ -129,3 +129,9 @@ body.plan>*:not(canvas):not(#plan){display:none!important}
 .pc button{min-width:38px;height:36px;border:1px solid var(--bd);border-radius:9px;background:#2b372f;font-size:16px;font-weight:700;padding:0 10px}
 .pc button.wide{font-size:13px}
 #planBtns button{width:100%;padding:13px;font-size:15px;font-weight:700;border:0;border-radius:12px;background:var(--ok);color:#10200f}
+
+/* Kameros zoom (📷 + −) */
+#zoomBox{left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 160px);display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:14px;background:rgba(20,28,24,.55);border:1px solid rgba(255,255,255,.3);touch-action:none}
+#zoomIcon{font-size:20px;line-height:1;padding:0 2px}
+#zoomBox button{width:42px;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:#2b372f;color:#fff;font-size:26px;font-weight:700;line-height:1;padding:0;touch-action:none}
+#zoomBox button:active{background:var(--ac);color:#2b2208}
