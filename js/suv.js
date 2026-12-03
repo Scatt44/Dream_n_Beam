@@ -15,7 +15,9 @@ function _suvMat(hex, rough = .75, metal = 0) {
 
 (function buildSuv() {
   if (typeof car === 'undefined') return;
-  while (car.children.length) car.remove(car.children[0]);   // pašalinam seną kaladėlių modelį
+  // pašalinam seną kaladėlių modelį, bet PALIEKAM žibintų šviesas ir jų taikinius (jas sukuria environment.js)
+  const _keep = new Set(); car.children.forEach(o => { if (o.isLight) { _keep.add(o); if (o.target) _keep.add(o.target); } });
+  car.children.slice().forEach(o => { if (!_keep.has(o)) car.remove(o); });
   wh.length = 0;
 
   const g = new T.Group(); g.name = 'suv_lowpoly';
@@ -44,7 +46,9 @@ function _suvMat(hex, rough = .75, metal = 0) {
   extrude([[.90, 1.42], [.40, 2.04], [-2.04, 2.04], [-2.22, 1.42]], 1.78, suvPaint);
 
   // Stiklai
-  bx(1.64, .84, .025, glass, 0, 1.73, .65, -.68, 0, 0);            // priekinis
+  // Priekinis stiklas: mažesnis už kabinos nuolydį, aplink lieka kėbulo rėmas (A statramsčiai, stogo skersinis, kapoto apačia)
+  bx(1.52, .64, .03, black, 0, 1.73, .65, -.68, 0, 0);               // guminis sandariklis
+  bx(1.44, .56, .03, glass, 0, 1.73 + .004, .65 + .005, -.68, 0, 0); // stiklas
   bx(1.60, .50, .02, glass, 0, 1.734, -2.143, .282, 0, 0);                              // galinis
   const sideGlass = [
     [[.78, 1.52], [.50, 1.94], [.05, 1.94], [.05, 1.52]],
