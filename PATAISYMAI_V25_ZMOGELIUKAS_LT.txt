@@ -1,0 +1,10 @@
+V25 – NAUJAS ŽMOGELIUKAS („Atletas“) IR SPALVŲ PASIRINKIMAS
+
+1. js/character.js (ir šakninis character.js) perrašytas: facetuotas low-poly žmogelis,
+   8 briaunų galūnės, trapecinis liemuo, naujos plaukų formos (ne „dubenėlis“).
+2. Marškiniai sukišti į džinsus, diržas matomas visu ratu, sagtis tik ant diržo priekyje.
+3. Žaidime dešinėje yra mygtukas „🧍 Žmogeliukas“: galima keisti odos, plaukų,
+   marškinių, kelnių ir batų spalvą. Spalvos išsaugomos naršyklėje (localStorage).
+4. Animacijos valdikliai nepakeisti (ch, lL, lR, aL, aR, eL, eR, kL, kR) – main.js liko toks pat.
+5. js/site.js: statybos įrankio padėtis rankoje pakoreguota (-.58 → -.62), nes ranka ilgesnė.
+6. sw.js: cache versija pakelta į v55, index.html: character.js?v=10.

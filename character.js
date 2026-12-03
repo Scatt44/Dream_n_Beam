@@ -1,97 +1,133 @@
-// BUILD CRUISER — CHARACTER V9 (low-poly žmogus)
-// Veikėjas sukuriamas kode iš paprastų formų (be GLB failo), plokščias šešėliavimas.
-// Išlaikomi animacijos valdikliai, kuriuos naudoja main.js: ch, lL, lR, aL, aR.
-// Pivotai: kojos klubuose y=0.90, rankos pečiuose y=1.36; kojos ilgis 0.90, rankos ~0.58.
+// BUILD CRUISER — CHARACTER V10 (low-poly „Atletas“)
+// Facetuotas žmogelis: 8 briaunų galūnės, trapecinis liemuo, marškiniai sukišti į džinsus, matomas diržas.
+// Išlaikomi animacijos valdikliai, kuriuos naudoja main.js: ch, lL, lR, aL, aR, eL, eR, kL, kR.
+// Spalvas (oda, plaukai, marškiniai, kelnės, batai) galima keisti žaidime: mygtukas „🧍 Žmogeliukas“.
+// Pivotai: kojos klubuose y=0.95, rankos pečiuose y≈1.46; rankos ilgis 0.64.
 
 const ch = new T.Group();
-ch.name = "player_character_v9";
+ch.name = "player_character_v10";
 ch.position.set(0, 0, 2);
 sc.add(ch);
 
-const lL = new T.Group(); lL.name = "left_leg";  lL.position.set(-0.100, 0.69, 0);
-const lR = new T.Group(); lR.name = "right_leg"; lR.position.set( 0.100, 0.69, 0);
-const aL = new T.Group(); aL.name = "left_arm";  aL.position.set(-0.292, 1.36, 0);
-const aR = new T.Group(); aR.name = "right_arm"; aR.position.set( 0.292, 1.36, 0);
-ch.add(lL, lR, aL, aR);
+// ---- Spalvų nustatymai (išsaugomi naršyklėje) ----
+const CHAR_DEFAULTS = { skin: "#e0a67e", hair: "#171717", shirt: "#dbe6f6", pants: "#2f64b0", shoe: "#2b2b2b" };
+const CHAR_KEY = "bc_char_colors_v1";
 
-// Papildomi sąnarių pivotai: alkūnės ir keliai.
-const eL = new T.Group(); eL.name = "left_elbow";  eL.position.set(0, -.26, 0); aL.add(eL);
-const eR = new T.Group(); eR.name = "right_elbow"; eR.position.set(0, -.26, 0); aR.add(eR);
-const kL = new T.Group(); kL.name = "left_knee";  kL.position.set(0, -.215, 0); lL.add(kL);
-const kR = new T.Group(); kR.name = "right_knee"; kR.position.set(0, -.215, 0); lR.add(kR);
+// Vienas bendras materialas kiekvienai „rolei“ – keičiant spalvą atsinaujina visos dalys.
+const _pRole = {};
+function _pRoleMat(name, hex) {
+  return _pRole[name] = new T.MeshStandardMaterial({ color: lin(hex), roughness: .85, metalness: 0, flatShading: true });
+}
+const _pFix = {};   // fiksuotų spalvų materialai
+function _pFixMat(hex) {
+  return _pFix[hex] || (_pFix[hex] = new T.MeshStandardMaterial({ color: lin(hex), roughness: .85, metalness: 0, flatShading: true }));
+}
+for (const n of ["skin", "hair", "shirt", "collar", "pantsL", "pantsR", "shoe"]) _pRoleMat(n, 0xffffff);
 
-const _pMats = {};
-function _pMat(hex) {
-  return _pMats[hex] || (_pMats[hex] = new T.MeshStandardMaterial({ color: lin(hex), roughness: .85, metalness: 0, flatShading: true }));
+function setCharColors(c) {
+  const k = (hex, dl = 0) => lin(new T.Color(hex).offsetHSL(0, 0, dl).getHex());
+  _pRole.skin.color.copy(k(c.skin));
+  _pRole.hair.color.copy(k(c.hair));
+  _pRole.shirt.color.copy(k(c.shirt));
+  _pRole.collar.color.copy(k(c.shirt, -.09));    // apykaklė – truputį tamsesnė už marškinius
+  _pRole.pantsL.color.copy(k(c.pants));
+  _pRole.pantsR.color.copy(k(c.pants, .04));     // dešinė koja šiek tiek šviesesnė (kaip anksčiau)
+  _pRole.shoe.color.copy(k(c.shoe));
 }
-// Dėžė su susiaurinimu: viršus ir apačia gali turėti skirtingą plotį (daugiau "formos" nei paprasta kaladėlė).
-function _pBox(parent, hex, w, h, d, x, y, z, top = 1, bottom = 1) {
-  const g = new T.BoxGeometry(w, h, d), a = g.attributes.position;
-  for (let i = 0; i < a.count; i++) {
-    const k = a.getY(i) > 0 ? top : bottom;
-    a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * k);
-  }
-  g.computeVertexNormals();
-  const m = new T.Mesh(g, _pMat(hex));
-  m.position.set(x, y, z); m.castShadow = true; parent.add(m);
-  return m;
-}
-function _pMesh(parent, hex, geo, x, y, z, sx = 1, sy = 1, sz = 1) {
-  const m = new T.Mesh(geo, _pMat(hex));
-  m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m);
-  return m;
-}
+
+const lL = new T.Group(); lL.name = "left_leg";  lL.position.set(-0.10, 0.95, 0);
+const lR = new T.Group(); lR.name = "right_leg"; lR.position.set( 0.10, 0.95, 0);
+const aL = new T.Group(); aL.name = "left_arm";
+const aR = new T.Group(); aR.name = "right_arm";
+const eL = new T.Group(); eL.name = "left_elbow";
+const eR = new T.Group(); eR.name = "right_elbow";
+const kL = new T.Group(); kL.name = "left_knee";
+const kR = new T.Group(); kR.name = "right_knee";
 
 (function _pBuild() {
-  const SKIN = 0xe0a67e, SHIRT = 0xdbe6f6, SHIRT2 = 0xa9c2e8, JEANS = 0x2f64b0, JEANS2 = 0x3a72c2, SHOE = 0x2b2b2b, CAP = 0x1f2a4a;
-  // Liemuo ir diržas
-  _pBox(ch, SHIRT, .40, .52, .24, 0, 1.15, 0, 1.38, .78);
-  // Švelniai suapvalinti trapecijos viršutiniai pečių kampai.
-  _pMesh(ch, SHIRT, new T.SphereGeometry(.105, 10, 8), -.205, 1.365, 0, 1.18, .72, 1.08);
-  _pMesh(ch, SHIRT, new T.SphereGeometry(.105, 10, 8),  .205, 1.365, 0, 1.18, .72, 1.08);
-  // Nedidelis suapvalinimas per visą viršutinę pečių liniją.
-  _pMesh(ch, SHIRT, new T.SphereGeometry(.105, 10, 8), 0, 1.385, 0, 1.72, .48, .98);
-  _pBox(ch, SHIRT2, .30, .04, .25, 0, 1.40, 0, 1, 1);          // apykaklė
-  _pBox(ch, 0x5a3d26, .37, .06, .25, 0, .90, 0);               // diržas
-  _pBox(ch, 0xd9b44a, .06, .045, .035, 0, .90, .132);         // sagtis tik priekyje
-  // Nedidelis nejudantis dubuo / užpakalio kontūras po diržu, kad kojos
-  // vizualiai prasidėtų nuo klubų, o ne tiesiai iš diržo.
-  _pBox(ch, JEANS, .37, .21, .245, 0, .795, -.005, 1.02, .98);
+  const S = 8;
+  const C = { leg: .95, shoeH: .08, hipX: .10, thR: .09, clR: .062, torsoH: .58, shW: .48, waistW: .32, hipW: .37, depth: .58,
+              neckR: .05, neckH: .08, headR: .115, armR: .056, armL: .64 };
+  const add = (p, g, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => {
+    const mesh = new T.Mesh(g, typeof m === "string" ? _pRole[m] : _pFixMat(m));
+    mesh.position.set(x, y, z); mesh.scale.set(sx, sy, sz); mesh.castShadow = true; p.add(mesh); return mesh;
+  };
+  const cyl = (rt, rb, h) => { const g = new T.CylinderGeometry(rt, rb, h, S, 1); g.translate(0, -h / 2, 0); return g; };
+  const ico = (r, d = 0) => new T.IcosahedronGeometry(r, d);
+
+  const hipY = C.leg, thL = C.leg * .5, clfL = C.leg * .5 - C.shoeH;
+
+  // Kojos: šlaunis, kelio sąnarys, blauzda, batas su padu.
+  for (const [l, knee, s, pm] of [[lL, kL, -1, "pantsL"], [lR, kR, 1, "pantsR"]]) {
+    knee.position.set(0, -thL, 0); l.add(knee);
+    add(l, cyl(C.thR, C.thR * .78, thL), pm);
+    add(knee, ico(C.thR * .78, 0), pm, 0, 0, 0, 1, .9, 1);
+    add(knee, cyl(C.thR * .78, C.clR, clfL), pm);
+    add(knee, new T.CylinderGeometry(C.clR * 1.05, C.clR * 1.25, C.shoeH * 1.1, S), "shoe", 0, -clfL - C.shoeH * .45, C.clR * .7, 1, 1, 1.75);
+    add(knee, new T.CylinderGeometry(C.clR * 1.1, C.clR * 1.3, .025, S), 0xeeeeee, 0, -clfL - C.shoeH, C.clR * .7, 1, 1, 1.78);
+    ch.add(l);
+  }
+
+  // Liemuo: marškiniai prasideda ties diržo viršumi (sukišti į kelnes).
+  const torsoBottom = hipY + .1, th = C.torsoH - .12, shY = torsoBottom + th;
+  add(ch, new T.CylinderGeometry(C.shW / 2, C.waistW / 2, th, S, 1), "shirt", 0, torsoBottom + th / 2, 0, 1, 1, C.depth);
+  add(ch, new T.CylinderGeometry(C.waistW / 2 * 1.06, C.hipW / 2 * 1.05, .17, S, 1), "pantsL", 0, hipY - .025, 0, 1, 1, C.depth * 1.06);   // kelnių dubuo
+  add(ch, new T.CylinderGeometry(C.waistW / 2 * 1.12, C.waistW / 2 * 1.12, .045, S, 1), 0x5a3d26, 0, hipY + .0825, 0, 1, 1, C.depth * 1.12);   // diržas
+  add(ch, new T.BoxGeometry(.06, .052, .03), 0xd9b44a, 0, hipY + .0825, C.waistW / 2 * 1.12 * C.depth * 1.12 + .004);                          // sagtis
+  add(ch, new T.CylinderGeometry(C.neckR * 2.1, C.shW / 2 * .5, .06, S), "collar", 0, shY - .005, 0, 1, 1, C.depth * 1.1);                    // apykaklė
+
   // Kaklas ir galva
-  _pBox(ch, SKIN, .09, .10, .09, 0, 1.46, 0);
-  _pMesh(ch, SKIN, new T.IcosahedronGeometry(.135, 1), 0, 1.60, 0, .95, 1.08, 1.0);
-  _pBox(ch, SKIN, .03, .045, .035, 0, 1.585, .135);            // nosis
-  _pBox(ch, 0x222222, .028, .032, .02, -.05, 1.625, .125);      // akys
-  _pBox(ch, 0x222222, .028, .032, .02, .05, 1.625, .125);
-  _pBox(ch, 0x8a4a3a, .06, .015, .02, 0, 1.55, .122);           // burna
-  // Ausys abiejose galvos pusėse.
-  _pMesh(ch, SKIN, new T.SphereGeometry(.045, 8, 6), -.128, 1.595, 0, .72, 1.05, .62);
-  _pMesh(ch, SKIN, new T.SphereGeometry(.045, 8, 6),  .128, 1.595, 0, .72, 1.05, .62);
-  // Trumpi juodi plaukai: žemas plaukų sluoksnis viršugalvyje ir šonuose.
-  _pMesh(ch, 0x171717, new T.SphereGeometry(.132, 10, 7), 0, 1.688, -.012, 1.02, .43, 1.02);
-  _pMesh(ch, 0x171717, new T.SphereGeometry(.125, 10, 7), 0, 1.625, -.078, 1.02, .72, .48); // plaukai pakaušyje
-  _pBox(ch, 0x171717, .045, .085, .10, -.105, 1.625, -.005, 1, .92);
-  _pBox(ch, 0x171717, .045, .085, .10,  .105, 1.625, -.005, 1, .92);
-  // Rankos: dvigubai storesnės, atskirtos į žastą ir dilbį su alkūnės pivotu.
-  for (const [a, elbow] of [[aL, eL], [aR, eR]]) {
-    _pBox(a, SHIRT, .22, .26, .20, 0, -.13, 0, 1, .90);
-    // Suapvalinta žasto viršutinė dalis ties petimi.
-    _pMesh(a, SHIRT, new T.SphereGeometry(.108, 10, 8), 0, -.018, 0, 1.02, .72, .94);
-    _pMesh(a, SKIN, new T.SphereGeometry(.105, 8, 6), 0, -.255, 0, 1, .95, 1);
-    _pBox(elbow, SKIN, .17, .25, .17, 0, -.125, 0, .92, .58);
-    _pMesh(elbow, SKIN, new T.SphereGeometry(.085, 8, 6), 0, -.25, 0, 1, 1, 1);
-    _pMesh(elbow, SKIN, new T.SphereGeometry(.085, 8, 6), 0, -.285, .008, 1.00, .72, .88);
+  add(ch, new T.CylinderGeometry(C.neckR, C.neckR * 1.1, C.neckH + .04, S), "skin", 0, shY + C.neckH / 2, 0);
+  const r = C.headR, head = new T.Group(); head.position.set(0, shY + C.neckH + r * .92, 0); ch.add(head);
+  add(head, ico(r, 1), "skin", 0, 0, 0, .92, 1.06, 1);
+  add(head, new T.ConeGeometry(r * .17, r * .3, 4), "skin", 0, -r * .08, r * .98).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) {
+    add(head, ico(r * .13, 0), 0x1b1b1b, s * r * .36, r * .1, r * .86, 1, 1.15, .5);   // akys
+    add(head, ico(r * .17, 0), "skin", s * r * .93, 0, 0, .5, 1, .8);                  // ausys
   }
-  _pBox(eL, 0x333333, .18, .035, .18, 0, -.22, 0);             // laikrodis
-  // Kojos: šlaunys ir atskirai judančios blauzdos su kelio pivotais.
-  for (const [l, knee, c] of [[lL, kL, JEANS], [lR, kR, JEANS2]]) {
-    // Šlaunis baigiasi tiksliai ties kelio pivotu – nebesitęsia už kelio.
-    _pBox(l, c, .16, .215, .16, 0, -.1075, 0, 1.08, .92);
-    // Kelio sąnarys sujungia šlaunį ir blauzdą viename taške.
-    _pMesh(knee, c, new T.SphereGeometry(.071, 8, 6), 0, -.005, 0, 1, 1, .92);
-    // Blauzda prasideda nuo kelio ir tęsiasi žemyn.
-    _pBox(knee, c, .13, .47, .13, 0, -.235, 0, .92, .58);
-    _pBox(knee, SHOE, .155, .09, .255, 0, -.45, .045);
-    _pBox(knee, 0xeeeeee, .16, .025, .26, 0, -.485, .045);    // padas
+  add(head, new T.BoxGeometry(r * .4, r * .07, r * .1), 0x8a4a3a, 0, -r * .42, r * .87);   // burna
+
+  // Plaukai: pakreiptas viršugalvis, kuokštas, pakaušis ir šoninės (ne „dubenėlis“).
+  add(head, new T.SphereGeometry(r * 1.05, 8, 5, 0, Math.PI * 2, 0, Math.PI * .47), "hair", 0, r * .06, -r * .05, .96, 1.06, 1.06).rotation.x = -.45;
+  add(head, ico(r * .72, 0), "hair", 0, r * .92, -r * .12, 1.05, .6, 1.15);
+  add(head, new T.BoxGeometry(r * 1.25, r * .2, r * .55), "hair", r * .08, r * .8, r * .62).rotation.set(.55, 0, -.14);
+  add(head, ico(r * .9, 0), "hair", 0, -r * .12, -r * .5, 1, .62, .75);
+  for (const sx of [-1, 1]) {
+    add(head, new T.BoxGeometry(r * .2, r * .62, r * .8), "hair", sx * r * .86, r * .3, -r * .1);
+    add(head, new T.BoxGeometry(r * .1, r * .32, r * .16), "hair", sx * r * .8, r * .02, r * .42);
   }
+
+  // Rankos: marškinių rankovė iki alkūnės, dilbis ir plaštaka – oda.
+  for (const [a, e, s] of [[aL, eL, -1], [aR, eR, 1]]) {
+    a.position.set(s * (C.shW / 2 + C.armR * .45), shY - .05, 0);
+    e.position.set(0, -C.armL * .5, 0); a.add(e);
+    add(a, ico(C.armR * 1.15, 0), "shirt", 0, 0, 0, 1, .9, 1);
+    add(a, cyl(C.armR, C.armR * .82, C.armL * .5), "shirt");
+    add(e, ico(C.armR * .82, 0), "shirt", 0, 0, 0, 1, .9, 1);
+    add(e, cyl(C.armR * .82, C.armR * .6, C.armL * .5 - .03), "skin");
+    add(e, ico(C.armR * .85, 0), "skin", 0, -C.armL * .5 + .01, 0, 1, 1.1, .9);
+    if (s < 0) add(e, new T.CylinderGeometry(C.armR * .74, C.armR * .74, .035, S), 0x333333, 0, -C.armL * .5 + .09, 0);   // laikrodis
+    ch.add(a);
+  }
+})();
+
+// ---- Spalvų pasirinkimo langas ----
+let charColors = Object.assign({}, CHAR_DEFAULTS);
+try {
+  const saved = JSON.parse(localStorage.getItem(CHAR_KEY) || "null");
+  if (saved) for (const k in CHAR_DEFAULTS) if (/^#[0-9a-f]{6}$/i.test(saved[k])) charColors[k] = saved[k];
+} catch (e) {}
+setCharColors(charColors);
+
+(function _charUI() {
+  const btn = $("charBtn"), panel = $("charPanel");
+  if (!btn || !panel) return;
+  const inputs = { skin: $("cSkin"), hair: $("cHair"), shirt: $("cShirt"), pants: $("cPants"), shoe: $("cShoe") };
+  const sync = () => { for (const k in inputs) inputs[k].value = charColors[k]; };
+  const save = () => { try { localStorage.setItem(CHAR_KEY, JSON.stringify(charColors)); } catch (e) {} };
+  sync();
+  for (const k in inputs) inputs[k].oninput = () => { charColors[k] = inputs[k].value; setCharColors(charColors); save(); };
+  btn.onclick = () => { panel.hidden = !panel.hidden; };
+  $("charClose").onclick = () => { panel.hidden = true; };
+  $("charReset").onclick = () => { charColors = Object.assign({}, CHAR_DEFAULTS); setCharColors(charColors); sync(); save(); };
 })();

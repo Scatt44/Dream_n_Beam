@@ -28,6 +28,16 @@
   <button class="ui" id="cc" hidden>🎨 Spalva</button>
   <button class="ui" id="plotBtn">🗺️ Teritorijos</button>
   <button class="ui" id="houseEdit">🏠 Namas</button>
+  <button class="ui" id="charBtn">🧍 Žmogeliukas</button>
+  <div class="ui" id="charPanel" hidden>
+    <div class="h"><b>Žmogeliuko spalvos</b><button id="charClose">✕</button></div>
+    <label>Oda <input type="color" id="cSkin"></label>
+    <label>Plaukai <input type="color" id="cHair"></label>
+    <label>Marškiniai <input type="color" id="cShirt"></label>
+    <label>Kelnės <input type="color" id="cPants"></label>
+    <label>Batai <input type="color" id="cShoe"></label>
+    <button id="charReset">↺ Atstatyti pradines</button>
+  </div>
   <button class="ui" id="houseInside" hidden>🚪 Įeiti į namą</button>
   <button class="ui" id="houseOutside" hidden>Išeiti iš namo</button>
   <div class="ui" id="housePanel" hidden>
@@ -128,7 +138,7 @@
       'js/nature.js?v=3',
       'js/footprint.js?v=1',
       'js/house.js?v=9',
-      'js/character.js',
+      'js/character.js?v=10',
       'js/input.js?v=2',
       'js/build.js',
       'js/site.js?v=10',

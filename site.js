@@ -207,7 +207,7 @@ function siteWork(k,p){
 }
 
 // Įrankiai statytojo rankoje.
-const siteToolRoot=new T.Group();siteToolRoot.position.set(0,-.58,.04);siteToolRoot.visible=false;aR.add(siteToolRoot);
+const siteToolRoot=new T.Group();siteToolRoot.position.set(0,-.62,.04);siteToolRoot.visible=false;aR.add(siteToolRoot);
 const _sTools={};let _sCur=null;
 function _sTool(name,tilt,build){const g=new T.Group();g.rotation.x=tilt;g.visible=false;build(g);siteToolRoot.add(g);_sTools[name]=g;}
 const _wood=0x8a5e36,_steel=0x7a828a;
