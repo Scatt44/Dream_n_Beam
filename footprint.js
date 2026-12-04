@@ -243,7 +243,7 @@ function fpRoofModel(poly,kind){
 }
 // Stogo tinklas: kvadratinis tinklelis (0,25 m), kiekvienas langelis dalijamas išilgai lūžio linijos.
 // Langeliai surikiuoti nuo karnizo į kraigą (didėjančiu aukščiu), kad dangą būtų galima dėti iš apačios į viršų (setDrawRange).
-function fpRoofGeometry(poly,kind,rc){
+function fpRoofGeometry(poly,kind,startPt){
  const M=fpRoofModel(poly,kind),st=.25,ov=M.ov,bb=fpBBox(poly);
  const i0=Math.round((bb.x0-ov)/st),i1=Math.round((bb.x1+ov)/st),j0=Math.round((bb.z0-ov)/st),j1=Math.round((bb.z1+ov)/st);
  const nx=i1-i0,nz=j1-j0,cache=new Map();
@@ -255,7 +255,7 @@ function fpRoofGeometry(poly,kind,rc){
  const tri=(a,b,c)=>cur.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
  const V=(i,j)=>[i*st,hv(i,j),j*st];
  const isInc=(a,b)=>a>=0&&b>=0&&a<nx&&b<nz&&inc[a][b];
- const cells=[];
+ const cells=[],hgt=new Map();
  for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){
   if(!inc[a][b])continue;
   cur=[];
@@ -268,15 +268,67 @@ function fpRoofGeometry(poly,kind,rc){
   if(!isInc(a,b+1))edge(D,C);
   if(!isInc(a-1,b))edge(A,D);
   if(!isInc(a+1,b))edge(C,B);
-  cells.push({x:(i+.5)*st,z:(j+.5)*st,h:hc,f:cur});
+  // Šlaito kryptis (pagal plokštumos nuolydį): 0 – plokščia, 1 – +x, 2 – −x, 3 – +z, 4 – −z.
+  const gx=((B[1]+C[1])-(A[1]+D[1]))/(2*st),gz=((D[1]+C[1])-(A[1]+B[1]))/(2*st);
+  const dc=(Math.abs(gx)<1e-4&&Math.abs(gz)<1e-4)?0:(Math.abs(gx)>=Math.abs(gz)?(gx>0?1:2):(gz>0?3:4));
+  cells.push({x:(i+.5)*st,z:(j+.5)*st,h:hc,f:cur,a,b,dc});
+  hgt.set(a*100003+b,[A[1]-top,B[1]-top,C[1]-top,D[1]-top,e1<=e2?0:1]);
  }
- cells.sort((p,q)=>(Math.round(p.h*100)-Math.round(q.h*100))||(p.x-q.x)||(p.z-q.z));
+ // Šlaitai (kraštinės) = vienodos krypties gretimų langelių grupės. Mažos grupės (kampų/kraigo langeliai) prijungiamos prie kaimyno.
+ const key=(a,b)=>a*100003+b,cm=new Map();
+ for(const c of cells)cm.set(key(c.a,c.b),c);
+ const N4=[[1,0],[-1,0],[0,1],[0,-1]],comps=[];
+ for(const c of cells){
+  if(c.fid!==undefined)continue;
+  const id=comps.length,list=[c],stk=[c];c.fid=id;
+  while(stk.length){
+   const q=stk.pop();
+   for(const[da,db]of N4){const o=cm.get(key(q.a+da,q.b+db));if(o&&o.fid===undefined&&o.dc===c.dc){o.fid=id;list.push(o);stk.push(o);}}
+  }
+  comps.push(list);
+ }
+ for(let pass=0;pass<3;pass++)for(const list of comps){
+  if(!list.length||list.length>=4)continue;
+  let tgt=-1,best=0;
+  for(const q of list)for(const[da,db]of N4){const o=cm.get(key(q.a+da,q.b+db));if(o&&o.fid!==q.fid&&comps[o.fid].length>best){best=comps[o.fid].length;tgt=o.fid;}}
+  if(tgt>=0){for(const q of list){q.fid=tgt;comps[tgt].push(q);}list.length=0;}
+ }
+ const live=comps.map((l,id)=>({id,l:cells.filter(c=>c.fid===id)})).filter(o=>o.l.length);
+ const cx0=cells.reduce((s,c)=>s+c.x,0)/Math.max(1,cells.length),cz0=cells.reduce((s,c)=>s+c.z,0)/Math.max(1,cells.length);
+ live.forEach(o=>{o.x=o.l.reduce((s,c)=>s+c.x,0)/o.l.length;o.z=o.l.reduce((s,c)=>s+c.z,0)/o.l.length;o.ang=Math.atan2(o.z-cz0,o.x-cx0);});
+ // Eilės tvarka: pirmiausia šlaitas arčiausiai startPt (ten stovi kopėčios), toliau – ratu aplink namą.
+ if(live.length){
+  const sp=startPt||[cx0,cz0];let f0=live[0],bd=1e18;
+  for(const o of live){const d=Math.hypot(o.x-sp[0],o.z-sp[1]);if(d<bd){bd=d;f0=o;}}
+  live.forEach(o=>{o.rel=((o.ang-f0.ang)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);});
+  live.sort((p,q)=>p.rel-q.rel);
+ }
+ live.forEach((o,r)=>{for(const c of o.l)c.face=r;});
+ const faceAtCell=new Map();
+ for(const c of cells)faceAtCell.set(key(c.a,c.b),c.face);
+ const faceAt=(x,z)=>{
+  for(const[ox,oz]of[[.01,.01],[-.01,-.01],[.01,-.01],[-.01,.01]]){
+   const v=faceAtCell.get(key(Math.floor((x+ox)/st)-i0,Math.floor((z+oz)/st)-j0));
+   if(v!==undefined)return v;
+  }
+  return -1;
+ };
+ // Dangą dedame šlaitas po šlaito (nuo karnizo į kraigą), todėl langeliai rikiuojami pagal šlaitą, tada pagal aukštį.
+ cells.sort((p,q)=>(p.face-q.face)||(Math.round(p.h*100)-Math.round(q.h*100))||(p.x-q.x)||(p.z-q.z));
  const P=[],ends=[];
  for(const c of cells){for(const v of c.f)P.push(v);ends.push(P.length/3);delete c.f;}
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
  g.computeVertexNormals();
- return{geo:g,model:M,cells,ends};
+ // Tikras nupieštos stogo plokštumos aukštis (virš sienų viršaus) – pagal tą patį trikampių tinklą; null, jei už stogo ribų.
+ const heightAt=(x,z)=>{
+  const gx=x/st-i0,gz=z/st-j0,a=Math.floor(gx),b=Math.floor(gz),v=hgt.get(a*100003+b);
+  if(!v)return null;
+  const fx=gx-a,fz=gz-b,A=v[0],B=v[1],C=v[2],D=v[3];
+  if(v[4]===0)return fz>=fx?A+(D-A)*fz+(C-D)*fx:A+(B-A)*fx+(C-B)*fz;
+  return fx+fz<=1?A+(B-A)*fx+(D-A)*fz:C+(D-C)*(1-fx)+(B-C)*(1-fz);
+ };
+ return{geo:g,model:M,heightAt,cells,ends,faces:live.map(o=>({n:o.l.length,x:o.x,z:o.z})),faceAt};
 }
 // Sienos viršaus aukštis (virš sienų viršaus), kiek leidžia stogas, taške (x,z) ant sienos linijos.
 function fpWallTop(model,x,z){return model.H(x,z);}
